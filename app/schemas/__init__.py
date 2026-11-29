@@ -680,6 +680,29 @@ class PosterContentUpdate(BaseModel):
     images_amount: int | None = None
 
 
+class EventApplicationBase(BaseModel):
+    full_name: str
+    email: EmailStr
+    faculty: str
+    course: str
+    teacher: str
+    presentation_section: str
+    presentation_topic: str
+    english_level: str | None = None
+    needs_translator: bool = False
+    has_translator_education: bool = False
+
+
+class EventApplicationCreate(EventApplicationBase):
+    pass
+
+
+class EventApplicationRead(ORMModelMixin, EventApplicationBase):
+    id: int
+    event_id: int
+    created_at: datetime | None = None
+
+
 class EmailCodeRequest(BaseModel):
     email: EmailStr
 
@@ -801,4 +824,7 @@ __all__ = [
     "LoginResponse",
     "TextbookLevelUpdate",
     "TeacherUpdate",
+    "EventApplicationBase",
+    "EventApplicationCreate",
+    "EventApplicationRead",
 ]
