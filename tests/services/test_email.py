@@ -1,53 +1,54 @@
+import ssl
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 
-from app.core.config import settings
 from app.services.send_mails import send_email
 
 
-# Фикстура для мока настроек
 @pytest.fixture
-def mock_settings():
-    with patch("app.core.config.settings") as mock:
-        mock.smtp_server = "smtp.example.com"
-        mock.smtp_port = 587
-        mock.email_login = "test@example.com"
-        mock.email_password = "test-password"
-        yield mock
+def smtp_settings(monkeypatch):
+    config = SimpleNamespace(
+        smtp_server="smtp.example.com",
+        smtp_port=465,
+        email_login="test@example.com",
+        email_password="test-password",
+    )
+    monkeypatch.setattr("app.services.send_mails.settings", config)
+    return config
 
 
-# TC-01: Успешная отправка
-def test_send_email_success(capsys):
-    with patch("smtplib.SMTP") as MockSMTP:
-        mock_server = MockSMTP.return_value.__enter__.return_value
-        mock_server.send_message.return_value = None
+def test_send_email_success(smtp_settings, capsys):
+    with patch("smtplib.SMTP_SSL") as smtp_ssl:
+        server = smtp_ssl.return_value.__enter__.return_value
 
         send_email("user@example.com", "Hello", "Test body")
 
-        MockSMTP.assert_called_once_with(settings.smtp_server, 587)
-        mock_server.starttls.assert_called_once()
-        mock_server.login.assert_called_once_with(settings.email_login, settings.email_password)
-        mock_server.send_message.assert_called_once()
+        smtp_ssl.assert_called_once()
+        args, kwargs = smtp_ssl.call_args
+        assert args == (smtp_settings.smtp_server, smtp_settings.smtp_port)
+        assert kwargs["timeout"] == 10
+        assert kwargs["context"].check_hostname
+        assert kwargs["context"].verify_mode == ssl.CERT_REQUIRED
+        server.login.assert_called_once_with(smtp_settings.email_login, smtp_settings.email_password)
+        server.send_message.assert_called_once()
+        assert "Ошибка" not in capsys.readouterr().out
 
-        captured = capsys.readouterr()
-        assert "Ошибка" not in captured.out
 
-
-# TC-02 / TC-03 / TC-04 / TC-05: Ошибка при отправке
+@pytest.mark.usefixtures("smtp_settings")
 def test_send_email_failure(capsys):
-    with patch("smtplib.SMTP") as MockSMTP:
-        mock_server = MockSMTP.return_value.__enter__.return_value
-        mock_server.send_message.side_effect = Exception("SMTP error")
+    with patch("smtplib.SMTP_SSL") as smtp_ssl:
+        server = smtp_ssl.return_value.__enter__.return_value
+        server.send_message.side_effect = Exception("SMTP error")
 
         send_email("user@example.com", "Hello", "Test body")
 
-        captured = capsys.readouterr()
-        assert "Ошибка при отправке: SMTP error" in captured.out
+        assert "Ошибка при отправке: SMTP error" in capsys.readouterr().out
 
 
-# Проверка, что порт 587 используется
-def test_smtp_port():
-    with patch("smtplib.SMTP") as MockSMTP, patch("builtins.print"):  # подавляем print
-        send_email("a@b.c", "s", "b")
-        MockSMTP.assert_called_once_with(settings.smtp_server, 587)
+def test_smtp_port(smtp_settings):
+    smtp_settings.smtp_port = 2465
+    with patch("smtplib.SMTP_SSL") as smtp_ssl:
+        send_email("user@example.com", "Hello", "Test body")
+        assert smtp_ssl.call_args.args[1] == 2465
