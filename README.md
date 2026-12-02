@@ -20,6 +20,35 @@ API: `http://localhost:8000`, Swagger UI: `http://localhost:8000/docs`.
 
 Любую команду внутри виртуального окружения запускайте через `uv run <команда>`.
 
+## Отправка кодов по почте
+
+После копирования `.env.example` в `.env` укажите SMTP-настройки ящика, с которого будут уходить письма. Сервер должен поддерживать TLS с начала соединения (`SMTP_SSL`). Для Mail.ru укажите полный адрес ящика и пароль для внешнего приложения с правом отправки писем. [Инструкция Mail.ru по настройке SMTP](https://help.mail.ru/mail/login/mailer/)
+
+```dotenv
+SMTP_SERVER=smtp.mail.ru
+SMTP_PORT=465
+EMAIL_LOGIN=your-address@mail.ru
+EMAIL_PASSWORD=your-app-password
+```
+
+Подставьте свои значения в локальный `.env` и перезапустите API. Файл `.env` исключён из Git.
+
+Если у вас нет своего почтового ящика для отправки тестовых писем, за логином и паролем тестового SMTP-ящика обращайтесь в Telegram. [@yuriygolyshev](https://t.me/yuriygolyshev)
+
+### Проверка через Swagger
+
+1. Откройте [Swagger UI](http://127.0.0.1:8000/docs) и вызовите `POST /api/v1/auth/request-code` с адресом ящика, к которому у вас есть доступ.
+2. Возьмите код из полученного письма. Если письма нет, проверьте папку «Спам» и лог бэкенда. API может вернуть `204`, даже если SMTP-отправка завершилась ошибкой.
+3. Вызовите `POST /api/v1/auth/login` с тем же email и кодом. При успешном входе API вернёт `200` и `access_token`.
+
+### Ошибка проверки TLS-сертификата
+
+Если Python сообщает `CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate`, остановите локальный API и запустите его из корня репозитория с набором доверенных сертификатов `certifi`. Настройка действует для этого процесса Python и сохраняет проверку сертификата и имени SMTP-сервера. [Документация Python о проверке TLS](https://docs.python.org/3.12/library/ssl.html#ssl.create_default_context)
+
+```bash
+uv run --with certifi python -c "import certifi, os, uvicorn; os.environ['SSL_CERT_FILE'] = certifi.where(); uvicorn.run('app.main:app', host='127.0.0.1', port=8000)"
+```
+
 ## Структура проекта
 
 ```
