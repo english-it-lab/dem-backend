@@ -2,8 +2,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from app.adapters.api.dependencies import get_current_user, get_person_service
-from app.schemas import PersonMyselfUpdate, PersonRead, PersonUpdate
+from app.adapters.api.dependencies import (
+    get_current_user,
+    get_event_application_service,
+    get_person_service,
+)
+from app.schemas import EventParticipationItem, PersonMyselfUpdate, PersonRead, PersonUpdate
+from app.services.event_application import EventApplicationService
 from app.services.person import PersonService
 
 router = APIRouter(tags=["person"])
@@ -53,3 +58,12 @@ async def get_person_data_from_jwt(
     _person_id: Annotated[int, Depends(get_current_user)],
 ) -> PersonRead:
     return await service.get_person_by_id(_person_id)
+
+
+@router.post("/applications", response_model=list[EventParticipationItem], status_code=status.HTTP_200_OK)
+async def get_my_event_applications(
+    service: Annotated[EventApplicationService, Depends(get_event_application_service)],
+    person_id: Annotated[int, Depends(get_current_user)],
+) -> list[EventParticipationItem]:
+    """List the current user's applications and participants, deduplicated by event."""
+    return await service.list_my_participations(person_id)

@@ -414,6 +414,31 @@ class PosterContent(Base):
     technical_requirement: Mapped[TechnicalRequirement | None] = relationship(back_populates="posters_content")
 
 
+class EventApplication(Base):
+    __tablename__ = "event_applications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), nullable=False)
+    person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id", ondelete="SET NULL"))
+    full_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    faculty: Mapped[str | None] = mapped_column(String(255))
+    course: Mapped[str | None] = mapped_column(String(100))
+    teacher: Mapped[str | None] = mapped_column(String(255))
+    presentation_section: Mapped[str | None] = mapped_column(String(255))
+    presentation_topic: Mapped[str] = mapped_column(String(255), nullable=False)
+    english_level: Mapped[str | None] = mapped_column(String(20))
+    needs_translator: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    has_translator_education: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    event: Mapped[Event] = relationship()
+
+    @property
+    def event_name(self) -> str | None:
+        return self.event.name if self.event else None
+
+
 __all__ = [
     "Base",
     "University",
@@ -442,4 +467,5 @@ __all__ = [
     "OrganizerParticipantChange",
     "TechnicalRequirement",
     "PosterContent",
+    "EventApplication",
 ]

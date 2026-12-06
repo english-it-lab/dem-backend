@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Faculty, GroupParticipant, Participant
+from app.models import EventSection, Faculty, GroupParticipant, Participant, Section
 from app.schemas import ParticipantCreate, ParticipantUpdate
 
 
@@ -25,6 +25,19 @@ class ParticipantRepository:
     async def list_participants(self, skip: int = 0, limit: int = 100) -> Sequence[Participant]:
         """Get a list of participants with pagination."""
         stmt = select(Participant).order_by(Participant.id).offset(skip).limit(limit)
+        result = await self._session.execute(stmt)
+        return result.scalars().all()
+
+    async def list_by_person_with_events(self, person_id: int) -> Sequence[Participant]:
+        """List a person's participants with their section's events loaded."""
+        stmt = (
+            select(Participant)
+            .options(
+                selectinload(Participant.section).selectinload(Section.event_links).selectinload(EventSection.event),
+            )
+            .where(Participant.person_id == person_id)
+            .order_by(Participant.id)
+        )
         result = await self._session.execute(stmt)
         return result.scalars().all()
 
