@@ -23,13 +23,3 @@ async def create_event_application(
     """Submit an application to take part in an event."""
     application = await service.create_application(event_id, person_id, payload)
     return EventApplicationRead.model_validate(application)
-
-
-@router.get("/applications/mine", response_model=list[EventApplicationRead])
-async def get_my_event_applications(
-    service: Annotated[EventApplicationService, Depends(get_event_application_service)],
-    person_id: Annotated[int, Depends(get_current_user)],
-) -> list[EventApplicationRead]:
-    """List the current user's event applications."""
-    applications = await service.list_my_applications(person_id)
-    return [EventApplicationRead.model_validate(application) for application in applications]

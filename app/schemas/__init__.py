@@ -704,6 +704,23 @@ class EventApplicationRead(ORMModelMixin, EventApplicationBase):
     created_at: datetime | None = None
 
 
+class EventParticipationType(StrEnum):
+    APPLICATION = "application"
+    PARTICIPANT = "participant"
+
+
+class EventParticipationItem(BaseModel):
+    id: int
+    type: EventParticipationType
+    event_id: int | None = None
+    event_name: str | None = None
+    presentation_topic: str | None = None
+    presentation_section: str | None = None
+    english_level: str | None = None
+    needs_translator: bool = False
+    created_at: datetime | None = None
+
+
 class EmailCodeRequest(BaseModel):
     email: EmailStr
 
@@ -823,6 +840,8 @@ __all__ = [
     "EventApplicationBase",
     "EventApplicationCreate",
     "EventApplicationRead",
+    "EventParticipationType",
+    "EventParticipationItem",
     "EmailCodeRequest",
     "LoginRequest",
     "LoginResponse",

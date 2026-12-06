@@ -37,12 +37,24 @@ valid_payload = {
     "presentation_topic": "Machine translation",
 }
 
+mock_participation = {
+    "id": 1,
+    "type": "application",
+    "event_id": 7,
+    "event_name": "Конференция по английскому",
+    "presentation_topic": "Machine translation",
+    "presentation_section": "Лингвистика",
+    "english_level": "B2",
+    "needs_translator": False,
+    "created_at": "2026-11-30T10:00:00+00:00",
+}
+
 
 @pytest.fixture
 def mock_event_application_service():
     service = MagicMock()
     service.create_application = AsyncMock(return_value=mock_application)
-    service.list_my_applications = AsyncMock(return_value=[mock_application])
+    service.list_my_participations = AsyncMock(return_value=[mock_participation])
     return service
 
 
@@ -117,22 +129,23 @@ def test_create_event_application_unauthorized():
     app.dependency_overrides[get_current_user] = lambda: 1
 
 
-# ---------- GET /api/v1/events/applications/mine ----------
+# ---------- POST /api/v1/person/applications ----------
 def test_get_my_event_applications(mock_event_application_service, mock_user_id):
-    response = client.get("/api/v1/events/applications/mine")
+    response = client.post("/api/v1/person/applications")
 
     assert response.status_code == 200
     body = response.json()
     assert len(body) == 1
     assert body[0]["id"] == 1
+    assert body[0]["type"] == "application"
     assert body[0]["event_name"] == "Конференция по английскому"
-    mock_event_application_service.list_my_applications.assert_called_once_with(mock_user_id)
+    mock_event_application_service.list_my_participations.assert_called_once_with(mock_user_id)
 
 
 def test_get_my_event_applications_empty(mock_event_application_service):
-    mock_event_application_service.list_my_applications = AsyncMock(return_value=[])
+    mock_event_application_service.list_my_participations = AsyncMock(return_value=[])
 
-    response = client.get("/api/v1/events/applications/mine")
+    response = client.post("/api/v1/person/applications")
 
     assert response.status_code == 200
     assert response.json() == []
@@ -143,6 +156,6 @@ def test_get_my_event_applications_unauthorized():
         raise HTTPException(status_code=401, detail="missing token")
 
     app.dependency_overrides[get_current_user] = raise_401
-    response = client.get("/api/v1/events/applications/mine")
+    response = client.post("/api/v1/person/applications")
     assert response.status_code == 401
     app.dependency_overrides[get_current_user] = lambda: 1

@@ -203,7 +203,8 @@ def get_event_application_service(
     """Dependency for event application service."""
     application_repository = EventApplicationRepository(session)
     event_repository = EventRepository(session)
-    return EventApplicationService(application_repository, event_repository)
+    participant_repository = ParticipantRepository(session)
+    return EventApplicationService(application_repository, event_repository, participant_repository)
 
 
 def get_committee_service(
