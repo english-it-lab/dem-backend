@@ -1,12 +1,10 @@
-from collections.abc import Sequence
-
 from app.models import Event
 from app.repositories.committee_member import CommitteeMemberRepository
 from app.repositories.event import EventRepository
 from app.repositories.participant import ParticipantRepository
 from app.repositories.section import SectionRepository
 from app.repositories.section_jury import SectionJuryRepository
-from app.schemas import EventCreate
+from app.schemas import EventCreate, EventListRead, EventSectionSummaryRead, VenueRead
 
 
 def _build_name(person):
@@ -32,8 +30,24 @@ class EventProgramService:
         self._committee_repo = committee_repo
         self._section_jury_repo = section_jury_repo
 
-    async def list_events(self) -> Sequence[Event]:
-        return await self._event_repo.list_events()
+    async def list_events(self) -> list[EventListRead]:
+        events = await self._event_repo.list_events()
+        items = []
+        for event in events:
+            sections = {link.section.id: link.section for link in event.event_sections}
+            items.append(
+                EventListRead(
+                    id=event.id,
+                    name=event.name,
+                    type=event.type,
+                    event_date=event.event_date,
+                    venue_id=event.venue_id,
+                    organizer_id=event.organizer_id,
+                    venue=VenueRead.model_validate(event.venue) if event.venue is not None else None,
+                    sections=[EventSectionSummaryRead.model_validate(sections[key]) for key in sorted(sections)],
+                )
+            )
+        return items
 
     async def create_event(self, payload: EventCreate) -> Event:
         return await self._event_repo.create_event(payload)

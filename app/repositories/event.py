@@ -4,7 +4,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Event, Organizer
+from app.models import Event, EventSection, Organizer
 from app.schemas import EventCreate
 
 
@@ -19,7 +19,14 @@ class EventRepository:
         return await self._session.scalar(stmt)
 
     async def list_events(self) -> Sequence[Event]:
-        stmt = select(Event).order_by(Event.name)
+        stmt = (
+            select(Event)
+            .options(
+                selectinload(Event.venue),
+                selectinload(Event.event_sections).selectinload(EventSection.section),
+            )
+            .order_by(Event.name)
+        )
         result = await self._session.execute(stmt)
         return result.scalars().all()
 

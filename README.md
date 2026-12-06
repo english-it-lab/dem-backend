@@ -61,12 +61,13 @@ app/
   schemas             # Pydantic DTO
   services            # бизнес-логика
 alembic/              # окружение миграций + версии
-tests/                # pytest (на моках, база не нужна)
-docs/                 # техническое задание и уставы проекта
+tests/                # pytest (моки + SQLite в памяти; внешняя БД не нужна)
+docs/                 # API, техническое задание и уставы проекта
 Dockerfile            # production-образ на uv
 ```
 
 Подробная карта и правила для участников — в `AGENTS.md`.
+Контракт каталога — в [GET /api/v1/events/](docs/api-events.md).
 
 ## Режимы запуска
 

@@ -12,7 +12,7 @@ separate repo (`dem-frontend`) that calls this API on the relative path `/api/v1
 | Path | What |
 |------|------|
 | `/` (repo root) | Python 3.12 app managed with **uv** (`pyproject.toml` + `uv.lock`) |
-| `docs/` | Technical specification and project charters (Russian) |
+| `docs/` | API documentation, technical specification and project charters (Russian) |
 
 All commands run from the repo root.
 
@@ -26,7 +26,7 @@ docker compose up --build                        # full stack: api (hot reload) 
 uv run alembic upgrade head                      # apply migrations (DB must be running)
 uv run alembic revision --autogenerate -m "..."  # new migration after changing app/models
 uv run uvicorn app.main:app --reload             # dev server on :8000, Swagger at /docs
-uv run pytest                                    # all tests (mock-based, no DB needed)
+uv run pytest                                    # all tests (mocks + in-memory SQLite, no external DB needed)
 uv run pytest tests/api/test_sections.py -k name # one file / one test
 uv run ruff check --fix && uv run ruff format    # lint + format
 uv run ruff format --check . && uv run ruff check .   # what CI runs
@@ -59,8 +59,8 @@ app/adapters/api/dependencies.py  DI factories get_*_service and get_current_use
                                   that imports repositories
 app/adapters/api/v1/<resource>.py one APIRouter per resource; mounted in v1/__init__.py
 alembic/versions/                 migrations, linear chain
-tests/{api,services,core,schemas} pytest; tests/api mirrors adapters/api/v1
-docs/                             spec and charters
+tests/{api,services,repositories,core,schemas} pytest; tests/api mirrors adapters/api/v1
+docs/                             API documentation, spec and charters
 ```
 
 ## Architecture rules (do not break)
@@ -99,7 +99,7 @@ router (adapters/api/v1) -> service (services) -> repository (repositories) -> D
   which exist here. Aligning the two is open work.
 - No endpoint for event applications (the frontend stubs `POST /events/{id}/applications`).
 - The Telegram bot was removed from `main` in 2026-10; look in git history / other branches.
-- Tests are mock-based only; nothing exercises a real database.
+- Most tests are mock-based; event repository tests exercise in-memory SQLite. PostgreSQL integration tests are still missing.
 
 ## Keeping this file current
 
