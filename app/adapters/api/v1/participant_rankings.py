@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.adapters.api.dependencies import get_participant_ranking_service
 from app.schemas import (
@@ -45,6 +45,34 @@ async def list_participant_rankings(
         page_size=page_size,
         sort_by=sort_by,
         sort_order=sort_order,
+    )
+
+
+# Отдаёт файл рейтинга.
+@router.get("/export", response_class=Response, responses={200: {"content": {"text/csv": {}}}})
+async def export_participant_rankings(
+    service: Annotated[ParticipantRankingService, Depends(get_participant_ranking_service)],
+    section_id: Annotated[int | None, Query(description="Filter by section id")] = None,
+    jury_id: Annotated[int | None, Query(description="Filter by jury section assignment")] = None,
+    sort_by: Annotated[
+        ParticipantRankingSortField,
+        Query(description="Field to sort by"),
+    ] = ParticipantRankingSortField.TOTAL_SCORE,
+    sort_order: Annotated[
+        SortOrder,
+        Query(description="Sorting direction"),
+    ] = SortOrder.DESC,
+) -> Response:
+    content = await service.export_rankings(
+        section_id=section_id,
+        jury_id=jury_id,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+    return Response(
+        content=content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="participant-rankings.csv"'},
     )
 
 

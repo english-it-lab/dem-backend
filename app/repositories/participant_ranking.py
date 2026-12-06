@@ -33,6 +33,7 @@ class ParticipantRankingRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
+    # Выбирает строки рейтинга.
     async def list_rankings(
         self,
         *,
@@ -40,7 +41,7 @@ class ParticipantRankingRepository:
         jury_id: int | None = None,
         participant_id: int | None = None,
         page: int,
-        page_size: int,
+        page_size: int | None,
         sort_by: ParticipantRankingSortField,
         sort_order: SortOrder,
     ) -> tuple[list[ParticipantRankingRecord], int]:
@@ -57,12 +58,15 @@ class ParticipantRankingRepository:
 
         stmt = select(ranked_subquery)
         stmt = self._apply_sorting(stmt, ranked_subquery, sort_by=sort_by, sort_order=sort_order)
-        stmt = stmt.offset((page - 1) * page_size).limit(page_size)
-
-        total_stmt = select(func.count()).select_from(leaderboard_subquery)
+        if page_size is not None:
+            stmt = stmt.offset((page - 1) * page_size).limit(page_size)
 
         result = await self._session.execute(stmt)
         rows: Sequence[dict] = result.mappings().all()
+        if page_size is None:
+            return [self._map_row(row) for row in rows], len(rows)
+
+        total_stmt = select(func.count()).select_from(leaderboard_subquery)
         total_result = await self._session.execute(total_stmt)
         total = int(total_result.scalar_one())
 
