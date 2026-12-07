@@ -152,13 +152,6 @@ event_registration_courses = Table(
     Column("course_id", ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True),
 )
 
-event_registration_teachers = Table(
-    "event_registration_teachers",
-    Base.metadata,
-    Column("event_id", ForeignKey("events.id", ondelete="CASCADE"), primary_key=True),
-    Column("teacher_id", ForeignKey("teachers.id", ondelete="CASCADE"), primary_key=True),
-)
-
 
 class CommitteeMember(Base):
     __tablename__ = "committee_members"

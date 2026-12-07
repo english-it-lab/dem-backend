@@ -18,7 +18,7 @@ mock_application = {
     "email": "ivan@example.com",
     "faculty": "КНиИТ",
     "course": "2",
-    "teacher": "Петров П. П.",
+    "teacher": "Петров Петр Петрович",
     "presentation_section": "Лингвистика",
     "presentation_topic": "Machine translation",
     "english_level": "B2",
@@ -32,7 +32,7 @@ valid_payload = {
     "email": "ivan@example.com",
     "faculty": "КНиИТ",
     "course": "2",
-    "teacher": "Петров П. П.",
+    "teacher": "Петров Петр Петрович",
     "presentation_section": "Лингвистика",
     "presentation_topic": "Machine translation",
 }

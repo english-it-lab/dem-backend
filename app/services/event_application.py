@@ -35,7 +35,7 @@ class EventApplicationService:
             await EventRegistrationOptionsService(
                 self._registration_options_repository,
                 self._event_repository,
-            ).validate_application_options(event_id, payload.faculty, payload.course, payload.teacher)
+            ).validate_application_options(event_id, payload.faculty, payload.course)
         return await self._application_repository.create(event_id, person_id, payload)
 
     async def list_my_participations(self, person_id: int) -> list[EventParticipationItem]:

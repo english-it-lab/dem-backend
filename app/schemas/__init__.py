@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -37,13 +38,11 @@ class RegistrationOption(BaseModel):
 class EventRegistrationOptions(BaseModel):
     faculties: list[RegistrationOption]
     courses: list[RegistrationOption]
-    teachers: list[RegistrationOption]
 
 
 class EventRegistrationOptionsUpdate(BaseModel):
     faculty_ids: list[int] = Field(default_factory=list)
     course_ids: list[int] = Field(default_factory=list)
-    teacher_ids: list[int] = Field(default_factory=list)
 
 
 class FacultyBase(BaseModel):
@@ -709,6 +708,14 @@ class EventApplicationBase(BaseModel):
     english_level: str | None = None
     needs_translator: bool = False
     has_translator_education: bool = False
+
+    @field_validator("teacher")
+    @classmethod
+    def validate_teacher_full_name(cls, value: str) -> str:
+        value = value.strip()
+        if not re.fullmatch(r"[A-Za-zА-Яа-яЁё]{2,}(?:[ -][A-Za-zА-Яа-яЁё]{2,})+", value):
+            raise ValueError("Укажите ФИО научного руководителя полностью, без инициалов и сокращений")
+        return value
 
 
 class EventApplicationCreate(EventApplicationBase):
