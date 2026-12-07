@@ -28,6 +28,24 @@ class UniversityRead(ORMModelMixin, UniversityBase):
     id: int
 
 
+class RegistrationOption(BaseModel):
+    id: int
+    value: str
+    label: str
+
+
+class EventRegistrationOptions(BaseModel):
+    faculties: list[RegistrationOption]
+    courses: list[RegistrationOption]
+    teachers: list[RegistrationOption]
+
+
+class EventRegistrationOptionsUpdate(BaseModel):
+    faculty_ids: list[int] = Field(default_factory=list)
+    course_ids: list[int] = Field(default_factory=list)
+    teacher_ids: list[int] = Field(default_factory=list)
+
+
 class FacultyBase(BaseModel):
     university_id: int | None = None
     name: str

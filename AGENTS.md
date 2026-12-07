@@ -97,7 +97,9 @@ router (adapters/api/v1) -> service (services) -> repository (repositories) -> D
   people live under `/people` and `/person/me`. The frontend still calls `/auth/register`,
   `/auth/login` with a password, `/auth/logout`, `/auth/refresh_tokens` and `/users/`, none of
   which exist here. Aligning the two is open work.
-- No endpoint for event applications (the frontend stubs `POST /events/{id}/applications`).
+- Global event application catalogs are exposed through `/registration-options/`; allowed choices for a
+  specific event are configured/read at `/events/{id}/registration-options`. Application values remain
+  labels stored as strings.
 - The Telegram bot was removed from `main` in 2026-10; look in git history / other branches.
 - Tests are mock-based only; nothing exercises a real database.
 

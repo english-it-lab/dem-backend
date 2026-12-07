@@ -1,6 +1,19 @@
 from __future__ import annotations
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -123,6 +136,28 @@ class Event(Base):
     organizer: Mapped[Organizer | None] = relationship(back_populates="events")
     event_sections: Mapped[list[EventSection]] = relationship(back_populates="event")
     committee_members: Mapped[list[CommitteeMember]] = relationship(back_populates="event")
+
+
+event_registration_faculties = Table(
+    "event_registration_faculties",
+    Base.metadata,
+    Column("event_id", ForeignKey("events.id", ondelete="CASCADE"), primary_key=True),
+    Column("faculty_id", ForeignKey("faculties.id", ondelete="CASCADE"), primary_key=True),
+)
+
+event_registration_courses = Table(
+    "event_registration_courses",
+    Base.metadata,
+    Column("event_id", ForeignKey("events.id", ondelete="CASCADE"), primary_key=True),
+    Column("course_id", ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True),
+)
+
+event_registration_teachers = Table(
+    "event_registration_teachers",
+    Base.metadata,
+    Column("event_id", ForeignKey("events.id", ondelete="CASCADE"), primary_key=True),
+    Column("teacher_id", ForeignKey("teachers.id", ondelete="CASCADE"), primary_key=True),
+)
 
 
 class CommitteeMember(Base):

@@ -10,6 +10,7 @@ from app.repositories.committee_member import CommitteeMemberRepository
 from app.repositories.course import CourseRepository
 from app.repositories.event import EventRepository
 from app.repositories.event_application import EventApplicationRepository
+from app.repositories.event_registration_options import EventRegistrationOptionsRepository
 from app.repositories.faculty import FacultyRepository
 from app.repositories.group import GroupRepository
 from app.repositories.group_participant import GroupParticipantRepository
@@ -40,6 +41,7 @@ from app.services.draw import DrawService
 from app.services.email_confirmation import EmailConfirmationService
 from app.services.event import EventProgramService
 from app.services.event_application import EventApplicationService
+from app.services.event_registration_options import EventRegistrationOptionsService
 from app.services.group import GroupService
 from app.services.group_invites import GroupInviteService
 from app.services.jury import JuryService
@@ -204,7 +206,22 @@ def get_event_application_service(
     application_repository = EventApplicationRepository(session)
     event_repository = EventRepository(session)
     participant_repository = ParticipantRepository(session)
-    return EventApplicationService(application_repository, event_repository, participant_repository)
+    registration_options_repository = EventRegistrationOptionsRepository(session)
+    return EventApplicationService(
+        application_repository,
+        event_repository,
+        participant_repository,
+        registration_options_repository,
+    )
+
+
+def get_event_registration_options_service(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> EventRegistrationOptionsService:
+    return EventRegistrationOptionsService(
+        EventRegistrationOptionsRepository(session),
+        EventRepository(session),
+    )
 
 
 def get_committee_service(
