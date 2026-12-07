@@ -82,7 +82,7 @@ class JuryScoreService:
         3. Jury member must exist
         4. Jury member must be assigned to participant's section
         5. No duplicate scoring (jury_id + participant_id must be unique)
-        6. Score range validation (0-10) handled by schema validators
+        6. Score range validation (0-4) handled by schema validators
 
         Args:
             participant_id: ID of the participant (from URL)

@@ -457,9 +457,9 @@ class JuryScoreCreate(JuryScoreBase):
     @field_validator("organization_score", "content", "visuals", "mechanics", "delivery")
     @classmethod
     def validate_score_range(cls, v: float | None) -> float | None:
-        """Validate that scores are between 0.0 and 10.0."""
-        if v is not None and (v < 0.0 or v > 10.0):
-            raise ValueError("Score must be between 0.0 and 10.0")
+        """Validate that scores are between 0.0 and 4.0."""
+        if v is not None and (v < 0.0 or v > 4.0):
+            raise ValueError("Score must be between 0.0 and 4.0")
         return v
 
 
@@ -478,9 +478,9 @@ class JuryScoreUpdate(BaseModel):
     @field_validator("organization_score", "content", "visuals", "mechanics", "delivery")
     @classmethod
     def validate_score_range(cls, v: float | None) -> float | None:
-        """Validate that scores are between 0.0 and 10.0."""
-        if v is not None and (v < 0.0 or v > 10.0):
-            raise ValueError("Score must be between 0.0 and 10.0")
+        """Validate that scores are between 0.0 and 4.0."""
+        if v is not None and (v < 0.0 or v > 4.0):
+            raise ValueError("Score must be between 0.0 and 4.0")
         return v
 
 
