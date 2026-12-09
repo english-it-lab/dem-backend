@@ -16,9 +16,9 @@ mock_application = {
     "event_name": "Конференция по английскому",
     "full_name": "Иван Иванов",
     "email": "ivan@example.com",
-    "faculty": "КНиИТ",
-    "course": "2",
-    "teacher": "Петров П. П.",
+    "faculty_id": 1,
+    "course_id": 2,
+    "teacher": "Петров Петр Петрович",
     "presentation_section": "Лингвистика",
     "presentation_topic": "Machine translation",
     "english_level": "B2",
@@ -30,9 +30,9 @@ mock_application = {
 valid_payload = {
     "full_name": "Иван Иванов",
     "email": "ivan@example.com",
-    "faculty": "КНиИТ",
-    "course": "2",
-    "teacher": "Петров П. П.",
+    "faculty_id": 1,
+    "course_id": 2,
+    "teacher": "Петров Петр Петрович",
     "presentation_section": "Лингвистика",
     "presentation_topic": "Machine translation",
 }
@@ -105,6 +105,21 @@ def test_create_event_application_requires_fields(mock_event_application_service
 @pytest.mark.parametrize("email", ["not-an-email", ""])
 def test_create_event_application_validates_email(mock_event_application_service, email):
     response = client.post("/api/v1/events/7/applications", json={**valid_payload, "email": email})
+
+    assert response.status_code == 422
+    mock_event_application_service.create_application.assert_not_called()
+
+
+@pytest.mark.parametrize("teacher", ["O'Neil Jane-Marie", "Иванов И.И.", "Dr. Smith (Jr.)"])
+def test_create_event_application_accepts_name_punctuation(teacher):
+    response = client.post("/api/v1/events/7/applications", json={**valid_payload, "teacher": teacher})
+
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize("teacher", ["Иванов🙂", "Иванов/Петров"])
+def test_create_event_application_rejects_unsupported_name_characters(mock_event_application_service, teacher):
+    response = client.post("/api/v1/events/7/applications", json={**valid_payload, "teacher": teacher})
 
     assert response.status_code == 422
     mock_event_application_service.create_application.assert_not_called()
