@@ -32,10 +32,11 @@ class EventApplicationService:
         if not await self._event_repository.exists_by_id(event_id):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Мероприятие не найдено")
         if self._registration_options_repository is not None:
-            await EventRegistrationOptionsService(
+            options_service = EventRegistrationOptionsService(
                 self._registration_options_repository,
                 self._event_repository,
-            ).validate_application_options(event_id, payload.faculty, payload.course)
+            )
+            await options_service.validate_application_options(event_id, payload.faculty_id, payload.course_id)
         return await self._application_repository.create(event_id, person_id, payload)
 
     async def list_my_participations(self, person_id: int) -> list[EventParticipationItem]:

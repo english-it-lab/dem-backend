@@ -700,8 +700,8 @@ class PosterContentUpdate(BaseModel):
 class EventApplicationBase(BaseModel):
     full_name: str
     email: EmailStr
-    faculty: str
-    course: str
+    faculty_id: int
+    course_id: int
     teacher: str
     presentation_section: str
     presentation_topic: str
@@ -713,8 +713,8 @@ class EventApplicationBase(BaseModel):
     @classmethod
     def validate_teacher_full_name(cls, value: str) -> str:
         value = value.strip()
-        if not re.fullmatch(r"[A-Za-zА-Яа-яЁё]{2,}(?:[ -][A-Za-zА-Яа-яЁё]{2,})+", value):
-            raise ValueError("Укажите ФИО научного руководителя полностью, без инициалов и сокращений")
+        if not re.fullmatch(r"[A-Za-zА-Яа-яЁё .,'’()\-]+", value):
+            raise ValueError("Используйте русские или английские буквы и допустимые знаки препинания")
         return value
 
 

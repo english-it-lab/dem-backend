@@ -2,6 +2,7 @@ from fastapi import HTTPException, status
 
 from app.repositories.event import EventRepository
 from app.repositories.event_registration_options import EventRegistrationOptionsRepository
+from app.repositories.organizer import OrganizerRepository
 from app.schemas import EventRegistrationOptions, EventRegistrationOptionsUpdate, RegistrationOption
 
 
@@ -12,9 +13,15 @@ class EventRegistrationOptionsService:
         self,
         repository: EventRegistrationOptionsRepository,
         event_repository: EventRepository,
+        organizer_repository: OrganizerRepository | None = None,
     ) -> None:
         self._repository = repository
         self._event_repository = event_repository
+        self._organizer_repository = organizer_repository
+
+    async def ensure_organizer(self, person_id: int) -> None:
+        if self._organizer_repository is None or not await self._organizer_repository.exists_by_person_id(person_id):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Только организатор может управлять настройками")
 
     async def get_options(self, event_id: int | None = None) -> EventRegistrationOptions:
         if event_id is not None and not await self._event_repository.exists_by_id(event_id):
@@ -64,9 +71,9 @@ class EventRegistrationOptionsService:
         )
         return await self.get_options(event_id)
 
-    async def validate_application_options(self, event_id: int, faculty: str, course: str) -> None:
+    async def validate_application_options(self, event_id: int, faculty_id: int, course_id: int) -> None:
         options = await self.get_options(event_id)
-        if faculty not in {option.value for option in options.faculties}:
+        if faculty_id not in {option.id for option in options.faculties}:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Факультет недоступен для этого мероприятия")
-        if course not in {option.value for option in options.courses}:
+        if course_id not in {option.id for option in options.courses}:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Курс недоступен для этого мероприятия")

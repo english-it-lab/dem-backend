@@ -221,6 +221,7 @@ def get_event_registration_options_service(
     return EventRegistrationOptionsService(
         EventRegistrationOptionsRepository(session),
         EventRepository(session),
+        OrganizerRepository(session),
     )
 
 
