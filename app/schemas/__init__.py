@@ -30,7 +30,7 @@ class UniversityRead(ORMModelMixin, UniversityBase):
 
 class FacultyBase(BaseModel):
     university_id: int | None = None
-    name: str
+    name: str = Field(max_length=255)
 
 
 class FacultyCreate(FacultyBase):
@@ -46,7 +46,8 @@ class FacultyUpdate(BaseModel):
 
 
 class DepartmentBase(BaseModel):
-    name: str
+    university_id: int = Field(gt=0)
+    name: str = Field(max_length=200)
 
 
 class DepartmentCreate(DepartmentBase):
