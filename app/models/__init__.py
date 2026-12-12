@@ -64,7 +64,7 @@ class Person(Base):
     position: Mapped[str | None] = mapped_column(String(50))
     workplace: Mapped[str | None] = mapped_column(String(50))
     tg_name: Mapped[str | None] = mapped_column(String(32))
-    contact_number: Mapped[str | None] = mapped_column(String(15))
+    phone: Mapped[str | None] = mapped_column(String(15))
     
     organizers: Mapped[list[Organizer]] = relationship(back_populates="person")
     teachers: Mapped[list[Teacher]] = relationship(back_populates="person")

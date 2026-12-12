@@ -68,7 +68,7 @@ class PersonBase(BaseModel):
     position: str | None = None
     workplace: str | None = None
     tg_name: str | None = None
-    contact_number: str | None = None
+    phone: str | None = None
 
 
 class PersonRead(ORMModelMixin, PersonBase):
@@ -350,7 +350,7 @@ class ParticipantBase(BaseModel):
     presentation_order: int | None = None
     is_notification_allowed: bool = Field(default=True)
     password_hash: str | None = None
-    study_group: str | None = None
+    study_group: str | None = Field(default=None, max_length=50)
 
 
 class ParticipantCreate(BaseModel):
@@ -367,7 +367,7 @@ class ParticipantCreate(BaseModel):
     presentation_topic: str | None = None
     is_notification_allowed: bool = Field(default=True)
     password_hash: str | None = None
-    study_group: str | None = None
+    study_group: str | None = Field(default=None, max_length=50)
 
 
 class ParticipantRead(ORMModelMixin, ParticipantBase):
@@ -390,7 +390,7 @@ class ParticipantUpdate(BaseModel):
     password_hash: str | None = None
     abstract: str | None = None
     presentation_order: int | None = None
-    study_group: str | None = None
+    study_group: str | None = Field(default=None, max_length=50)
 
 
 class GroupParticipantBase(BaseModel):

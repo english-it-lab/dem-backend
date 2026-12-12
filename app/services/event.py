@@ -141,7 +141,11 @@ class EventProgramService:
                     "full_name": _build_name(event.organizer.person)
                     if event.organizer and event.organizer.person
                     else "",
-                    "contact": event.organizer.contact_number,
+                    "contact": (
+                        event.organizer.person.phone
+                        if event.organizer.person is not None
+                        else None
+                    ),
                 }
                 if event.organizer
                 else {},
