@@ -109,12 +109,14 @@ def get_jury_score_service(
     participant_repo = ParticipantRepository(session)
     jury_repo = JuryRepository(session)
     section_jury_repo = SectionJuryRepository(session)
+    organizer_repo = OrganizerRepository(session)
 
     return JuryScoreService(
         jury_score_repository=jury_score_repo,
         participant_repository=participant_repo,
         jury_repository=jury_repo,
         section_jury_repository=section_jury_repo,
+        organizer_repository=organizer_repo,
     )
 
 
@@ -124,10 +126,12 @@ def get_score_history_service(
     score_history_repo = ScoreHistoryRepository(session)
     jury_score_repo = JuryScoreRepository(session)
     jury_repo = JuryRepository(session)
+    organizer_repo = OrganizerRepository(session)
     return ScoreHistoryService(
         score_history_repository=score_history_repo,
         jury_score_repository=jury_score_repo,
         jury_repository=jury_repo,
+        organizer_repository=organizer_repo,
     )
 
 
@@ -144,7 +148,13 @@ def get_participant_ranking_service(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> ParticipantRankingService:
     repository = ParticipantRankingRepository(session)
-    return ParticipantRankingService(repository)
+    jury_repository = JuryRepository(session)
+    organizer_repository = OrganizerRepository(session)
+    return ParticipantRankingService(
+        repository=repository,
+        jury_repository=jury_repository,
+        organizer_repository=organizer_repository,
+    )
 
 
 def get_topic_service(

@@ -43,6 +43,12 @@ class JuryRepository:
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_jury_by_person_id(self, person_id: int) -> Jury | None:
+        """Retrieve a jury member by linked person ID."""
+        stmt = select(Jury).where(Jury.person_id == person_id)
+        result = await self._session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def create_jury(self, data: JuryCreate) -> Jury:
         jury = Jury(
             university_id=data.university_id,
