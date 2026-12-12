@@ -130,7 +130,10 @@ class JuryScoreService:
         2. Participant must exist and be assigned to a section
         3. Jury member must be assigned to participant's section
         4. No duplicate scoring (jury_id + participant_id must be unique)
-        5. Score range validation (0-10) handled by schema validators
+        5. Score range validation (0-4) handled by schema validators
+
+        Raises:
+            HTTPException: 403 if forbidden, 404 for missing entities, 422 for validation failures
         """
         jury = await self._require_jury_by_person(person_id)
         if payload.jury_id is not None and payload.jury_id != jury.id:

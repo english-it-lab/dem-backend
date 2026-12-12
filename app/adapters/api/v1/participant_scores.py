@@ -79,7 +79,7 @@ async def create_participant_score(
 
     Validations:
     - Authenticated user must be a jury member
-    - Each score criterion must be between 0.0 and 10.0
+    - Each score criterion must be between 0.0 and 4.0
     - Jury member must be assigned to the participant's section
     - One jury member can only score a participant once (uniqueness)
 

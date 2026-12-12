@@ -457,9 +457,9 @@ class JuryScoreCreate(JuryScoreBase):
     @field_validator("organization_score", "content", "visuals", "mechanics", "delivery")
     @classmethod
     def validate_score_range(cls, v: float | None) -> float | None:
-        """Validate that scores are between 0.0 and 10.0."""
-        if v is not None and (v < 0.0 or v > 10.0):
-            raise ValueError("Score must be between 0.0 and 10.0")
+        """Validate that scores are between 0.0 and 4.0."""
+        if v is not None and (v < 0.0 or v > 4.0):
+            raise ValueError("Score must be between 0.0 and 4.0")
         return v
 
 
@@ -478,9 +478,9 @@ class JuryScoreUpdate(BaseModel):
     @field_validator("organization_score", "content", "visuals", "mechanics", "delivery")
     @classmethod
     def validate_score_range(cls, v: float | None) -> float | None:
-        """Validate that scores are between 0.0 and 10.0."""
-        if v is not None and (v < 0.0 or v > 10.0):
-            raise ValueError("Score must be between 0.0 and 10.0")
+        """Validate that scores are between 0.0 and 4.0."""
+        if v is not None and (v < 0.0 or v > 4.0):
+            raise ValueError("Score must be between 0.0 and 4.0")
         return v
 
 
@@ -680,6 +680,47 @@ class PosterContentUpdate(BaseModel):
     images_amount: int | None = None
 
 
+class EventApplicationBase(BaseModel):
+    full_name: str
+    email: EmailStr
+    faculty: str
+    course: str
+    teacher: str
+    presentation_section: str
+    presentation_topic: str
+    english_level: str | None = None
+    needs_translator: bool = False
+    has_translator_education: bool = False
+
+
+class EventApplicationCreate(EventApplicationBase):
+    pass
+
+
+class EventApplicationRead(ORMModelMixin, EventApplicationBase):
+    id: int
+    event_id: int
+    event_name: str | None = None
+    created_at: datetime | None = None
+
+
+class EventParticipationType(StrEnum):
+    APPLICATION = "application"
+    PARTICIPANT = "participant"
+
+
+class EventParticipationItem(BaseModel):
+    id: int
+    type: EventParticipationType
+    event_id: int | None = None
+    event_name: str | None = None
+    presentation_topic: str | None = None
+    presentation_section: str | None = None
+    english_level: str | None = None
+    needs_translator: bool = False
+    created_at: datetime | None = None
+
+
 class EmailCodeRequest(BaseModel):
     email: EmailStr
 
@@ -796,6 +837,11 @@ __all__ = [
     "PosterContentRead",
     "PosterContentUpdate",
     "JuryProgressItem",
+    "EventApplicationBase",
+    "EventApplicationCreate",
+    "EventApplicationRead",
+    "EventParticipationType",
+    "EventParticipationItem",
     "EmailCodeRequest",
     "LoginRequest",
     "LoginResponse",
