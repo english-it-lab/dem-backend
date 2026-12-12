@@ -65,7 +65,7 @@ class Person(Base):
     workplace: Mapped[str | None] = mapped_column(String(50))
     tg_name: Mapped[str | None] = mapped_column(String(32))
     phone: Mapped[str | None] = mapped_column(String(15))
-    
+
     organizers: Mapped[list[Organizer]] = relationship(back_populates="person")
     teachers: Mapped[list[Teacher]] = relationship(back_populates="person")
     participants: Mapped[list[Participant]] = relationship(
@@ -273,7 +273,7 @@ class Participant(Base):
     is_notification_allowed: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     password_hash: Mapped[str | None] = mapped_column(String(255))
     study_group: Mapped[str | None] = mapped_column(String(50))
-    
+
     person: Mapped[Person | None] = relationship(back_populates="participants", foreign_keys=[person_id])
     faculty: Mapped[Faculty | None] = relationship(back_populates="participants")
     course: Mapped[Course | None] = relationship(back_populates="participants")
