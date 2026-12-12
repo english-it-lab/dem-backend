@@ -51,7 +51,7 @@ def test_create_score_rejects_non_jury():
     service, _ = _make_service(jury=None)
 
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(service.create_score(10, JuryScoreCreate(content=8.0), person_id=99))
+        asyncio.run(service.create_score(10, JuryScoreCreate(content=3.0), person_id=99))
 
     assert exc.value.status_code == 403
 
@@ -61,7 +61,7 @@ def test_create_score_rejects_impersonating_another_jury():
     service, _ = _make_service(jury=jury)
 
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(service.create_score(10, JuryScoreCreate(jury_id=7, content=8.0), person_id=42))
+        asyncio.run(service.create_score(10, JuryScoreCreate(jury_id=7, content=3.0), person_id=42))
 
     assert exc.value.status_code == 403
 
@@ -71,7 +71,7 @@ def test_create_score_sets_jury_id_from_authenticated_user():
     participant = Participant(id=10, section_id=3)
     service, _ = _make_service(jury=jury, participant=participant, is_assigned=True)
 
-    created = asyncio.run(service.create_score(10, JuryScoreCreate(content=8.0), person_id=42))
+    created = asyncio.run(service.create_score(10, JuryScoreCreate(content=3.0), person_id=42))
 
     assert created.jury_id == 5
     assert created.participant_id == 10
@@ -84,7 +84,7 @@ def test_update_score_rejects_non_author_non_chairman():
     service, _ = _make_service(jury=jury, participant=participant, is_assigned=True, existing_score=score)
 
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(service.update_score(10, 1, JuryScoreUpdate(content=9.0), person_id=42))
+        asyncio.run(service.update_score(10, 1, JuryScoreUpdate(content=4.0), person_id=42))
 
     assert exc.value.status_code == 403
 
@@ -96,7 +96,7 @@ def test_update_score_rejects_chairman_from_other_section():
     service, _ = _make_service(jury=chairman, participant=participant, is_assigned=False, existing_score=score)
 
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(service.update_score(10, 1, JuryScoreUpdate(content=9.0), person_id=42))
+        asyncio.run(service.update_score(10, 1, JuryScoreUpdate(content=4.0), person_id=42))
 
     assert exc.value.status_code == 403
 
@@ -107,7 +107,7 @@ def test_update_score_allows_section_chairman_and_logs_audit():
     score = JuryScore(id=1, jury_id=9, participant_id=10)
     service, score_repo = _make_service(jury=chairman, participant=participant, is_assigned=True, existing_score=score)
 
-    updated = asyncio.run(service.update_score(10, 1, JuryScoreUpdate(content=9.0), person_id=42))
+    updated = asyncio.run(service.update_score(10, 1, JuryScoreUpdate(content=4.0), person_id=42))
 
     assert updated is not None
     score_repo.create_score_change.assert_awaited_once_with(jury_score_id=1, jury_id=5)

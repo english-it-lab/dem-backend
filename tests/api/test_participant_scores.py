@@ -14,17 +14,17 @@ mock_score_data = {
     "id": 1,
     "jury_id": 5,
     "participant_id": 10,
-    "organization_score": 8.0,
-    "content": 9.0,
-    "visuals": 8.5,
-    "mechanics": 9.0,
-    "delivery": 8.0,
+    "organization_score": 3.0,
+    "content": 4.0,
+    "visuals": 3.5,
+    "mechanics": 4.0,
+    "delivery": 3.0,
     "comment": "Good work",
 }
 mock_summary_data = {
     "participant_id": 10,
     "scores": [mock_score_data],
-    "average_score": 8.5,
+    "average_score": 3.5,
 }
 
 
@@ -56,7 +56,7 @@ def test_list_participant_scores(mock_jury_score_service):
 
 
 def test_create_participant_score_passes_person_id(mock_jury_score_service):
-    payload = {"organization_score": 8.0, "content": 9.0}
+    payload = {"organization_score": 3.0, "content": 4.0}
 
     response = client.post("/api/v1/participants/10/scores/", json=payload)
 
@@ -65,7 +65,7 @@ def test_create_participant_score_passes_person_id(mock_jury_score_service):
 
 
 def test_update_participant_score_uses_person_id_not_header(mock_jury_score_service):
-    payload = {"content": 9.5}
+    payload = {"content": 3.5}
 
     response = client.patch("/api/v1/participants/10/scores/1", json=payload)
 
