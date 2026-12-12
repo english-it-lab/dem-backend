@@ -1,8 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.adapters.api.dependencies import get_jury_score_service
+from app.adapters.api.dependencies import get_current_user, get_jury_score_service
 from app.schemas import JuryScoreCreate, JuryScoreRead, JuryScoreUpdate, ParticipantScoreSummary
 from app.services.jury_score import JuryScoreService
 
@@ -12,6 +12,7 @@ router = APIRouter(tags=["participant-scores"])
 @router.get("/", response_model=ParticipantScoreSummary)
 async def list_participant_scores(
     participant_id: int,
+    person_id: Annotated[int, Depends(get_current_user)],
     service: Annotated[JuryScoreService, Depends(get_jury_score_service)],
 ) -> ParticipantScoreSummary:
     """
@@ -25,20 +26,22 @@ async def list_participant_scores(
 
     Args:
         participant_id: ID of the participant
+        person_id: ID of the authenticated user
 
     Returns:
         ParticipantScoreSummary with scores and average
 
     Raises:
-        HTTPException: 404 if participant not found
+        HTTPException: 403 if forbidden, 404 if participant not found
     """
-    return await service.list_scores_for_participant(participant_id)
+    return await service.list_scores_for_participant(participant_id, person_id)
 
 
 @router.get("/{score_id}", response_model=JuryScoreRead)
 async def get_participant_score(
     participant_id: int,
     score_id: int,
+    person_id: Annotated[int, Depends(get_current_user)],
     service: Annotated[JuryScoreService, Depends(get_jury_score_service)],
 ) -> JuryScoreRead:
     """
@@ -47,14 +50,15 @@ async def get_participant_score(
     Args:
         participant_id: ID of the participant
         score_id: ID of the jury score
+        person_id: ID of the authenticated user
 
     Returns:
         JuryScore details
 
     Raises:
-        HTTPException: 404 if score not found or doesn't belong to participant
+        HTTPException: 403 if forbidden, 404 if score not found or doesn't belong to participant
     """
-    score = await service.get_score_by_id(participant_id, score_id)
+    score = await service.get_score_by_id(participant_id, score_id, person_id)
     if score is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -67,14 +71,15 @@ async def get_participant_score(
 async def create_participant_score(
     participant_id: int,
     payload: JuryScoreCreate,
+    person_id: Annotated[int, Depends(get_current_user)],
     service: Annotated[JuryScoreService, Depends(get_jury_score_service)],
 ) -> JuryScoreRead:
     """
     Create a new jury score for a participant.
 
     Validations:
+    - Authenticated user must be a jury member
     - Each score criterion must be between 0.0 and 10.0
-    - Jury member must exist
     - Jury member must be assigned to the participant's section
     - One jury member can only score a participant once (uniqueness)
 
@@ -84,14 +89,15 @@ async def create_participant_score(
     Args:
         participant_id: ID of the participant (from URL)
         payload: Score creation data
+        person_id: ID of the authenticated user
 
     Returns:
         Created jury score
 
     Raises:
-        HTTPException: 404 for missing entities, 422 for validation failures
+        HTTPException: 403 if forbidden, 404 for missing entities, 422 for validation failures
     """
-    score = await service.create_score(participant_id, payload)
+    score = await service.create_score(participant_id, payload, person_id)
     return JuryScoreRead.model_validate(score)
 
 
@@ -100,14 +106,15 @@ async def update_participant_score(
     participant_id: int,
     score_id: int,
     payload: JuryScoreUpdate,
+    person_id: Annotated[int, Depends(get_current_user)],
     service: Annotated[JuryScoreService, Depends(get_jury_score_service)],
-    x_jury_id: Annotated[int | None, Header()] = None,
 ) -> JuryScoreRead:
     """
     Update an existing jury score.
 
     This operation creates an audit trail entry in the jury_scores_changes table
-    recording who made the update and when.
+    recording who made the update and when. The jury identity is derived from
+    the authenticated JWT user and must be either the score author or section chairman.
 
     All fields are optional - only provided fields will be updated.
 
@@ -115,21 +122,15 @@ async def update_participant_score(
         participant_id: ID of the participant (from URL)
         score_id: ID of the score to update
         payload: Update data (all fields optional)
-        x_jury_id: ID of jury member making the update (from header, for audit trail)
+        person_id: ID of the authenticated user
 
     Returns:
         Updated jury score
 
     Raises:
-        HTTPException: 404 if score not found, 422 if validation fails
+        HTTPException: 403 if forbidden, 404 if score not found, 422 if validation fails
     """
-    if x_jury_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="X-Jury-Id header is required for audit trail",
-        )
-
-    score = await service.update_score(participant_id, score_id, payload, x_jury_id)
+    score = await service.update_score(participant_id, score_id, payload, person_id)
     if score is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -142,6 +143,7 @@ async def update_participant_score(
 async def delete_participant_score(
     participant_id: int,
     score_id: int,
+    person_id: Annotated[int, Depends(get_current_user)],
     service: Annotated[JuryScoreService, Depends(get_jury_score_service)],
 ) -> None:
     """
@@ -150,11 +152,12 @@ async def delete_participant_score(
     Args:
         participant_id: ID of the participant (from URL)
         score_id: ID of the score to delete
+        person_id: ID of the authenticated user
 
     Raises:
-        HTTPException: 404 if score not found or doesn't belong to participant
+        HTTPException: 403 if forbidden, 404 if score not found or doesn't belong to participant
     """
-    deleted = await service.delete_score(participant_id, score_id)
+    deleted = await service.delete_score(participant_id, score_id, person_id)
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
