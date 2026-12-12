@@ -35,7 +35,6 @@ class OrganizerRepository:
     async def create_organizer(self, data: OrganizerCreate) -> Organizer:
         organizer = Organizer(
             person_id=data.person_id,
-            contact_number=data.contact_number,
             access_key=data.access_key,
         )
         self._session.add(organizer)
@@ -45,7 +44,6 @@ class OrganizerRepository:
 
     async def update_organizer(self, organizer: Organizer, data: OrganizerCreate) -> Organizer:
         organizer.person_id = data.person_id
-        organizer.contact_number = data.contact_number
         organizer.access_key = data.access_key
         await self._session.commit()
         await self._session.refresh(organizer)
