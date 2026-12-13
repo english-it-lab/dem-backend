@@ -86,9 +86,15 @@ router (adapters/api/v1) -> service (services) -> repository (repositories) -> D
   a `MagicMock` service with `AsyncMock` methods, an `autouse` fixture that sets
   `app.dependency_overrides[get_x_service]` and clears it after `yield`. Override
   `get_current_user` the same way for protected routes. Example: `tests/api/test_sections.py`.
-- CI (`.github/workflows/ci.yml`): `ruff format --check` → `ruff check` → `pytest` on every PR;
-  a Docker image is built and pushed on push to `main`. There is no deploy step (no server).
-- Commits: Conventional Commits in English (`feat:`, `fix:`, `docs:`, `build:`, `ci:`, …).
+- CI/CD (`.github/workflows/ci.yml`): on every PR `ruff` + `pytest` + migrations on a real
+  PostgreSQL (`alembic upgrade head`, `alembic check`, downgrade/upgrade) → image build + Trivy
+  scan. On `main` the image is pushed to GHCR as `sha-<commit>` and release-please maintains a
+  release PR; merging it tags `vX.Y.Z`, retags the tested image `X.Y.Z` (no rebuild), attaches
+  `openapi.json` and opens a version bump PR in `dem-deploy`, which owns deployment.
+- Versions come from commit messages (release-please, `release-please-config.json`): never edit
+  the version in `pyproject.toml` or `CHANGELOG.md` by hand.
+- Commits: Conventional Commits in English (`feat:`, `fix:`, `docs:`, `build:`, `ci:`, …). PR
+  titles are checked too (`.github/workflows/pr-title.yml`), since squash merge uses them.
 
 ## Known gaps (as of 2026-10)
 

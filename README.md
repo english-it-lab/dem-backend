@@ -113,7 +113,17 @@ uv run ruff check .
 uv run ruff format .
 ```
 
-CI (`.github/workflows/ci.yml`) гоняет `ruff format --check`, `ruff check` и `pytest` на каждом PR; на push в `main` дополнительно собирается Docker-образ. Деплоя нет — сервер не арендуется.
+## CI/CD и релизы
+
+Пайплайн описан в `.github/workflows/ci.yml`.
+
+- На каждом PR запускаются `ruff`, `pytest`, проверка миграций на чистом PostgreSQL (`alembic upgrade head`, `alembic check`, откат и повторное применение), сборка образа и скан Trivy. Отдельный workflow проверяет, что заголовок PR соответствует Conventional Commits.
+- После merge в `main` образ публикуется в GHCR как `ghcr.io/english-it-lab/dem-backend:sha-<коммит>`, а release-please обновляет PR «chore(main): release X.Y.Z» с CHANGELOG.
+- Merge этого PR создает тег `vX.Y.Z` и GitHub Release. Уже проверенный образ получает теги `X.Y.Z` и `X.Y` без пересборки, к релизу прикладывается `openapi.json`, а в репозиторий `dem-deploy` уходит PR с новой версией.
+
+Версия вычисляется из сообщений коммитов: `fix:` дает patch, `feat:` дает minor (до 1.0.0), `feat!:` или `BREAKING CHANGE:` дает major. Поэтому PR лучше вливать через squash merge с заголовком в формате Conventional Commits.
+
+Выкатка на стенды описана в репозитории `dem-deploy`.
 
 ## Swagger UI
 

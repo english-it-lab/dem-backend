@@ -1,19 +1,37 @@
+name: CI/CD
+
+# One pipeline from check to release:
+#   PR            -> lint, tests, migrations, image build + vulnerability scan (nothing is pushed)
+#   push to main  -> the same checks, then the image is pushed to GHCR as sha-<commit> and main,
+#                    then release-please updates its release PR
+#   release PR merged -> GitHub Release vX.Y.Z, the tested sha-<commit> image is retagged X.Y.Z
+#                    (no rebuild), openapi.json is attached, dem-deploy gets a version bump PR
 on:
-  workflow_dispatch:
   pull_request:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
 
-# Deploy job removed 2026-10: the server was decommissioned. See git history to restore.
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a PR cancels its outdated run; every commit on main gets its own run,
+  # so a release is never cancelled by the next merge.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
 jobs:
-  ruff:
+  lint:
+    name: Ruff
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
@@ -21,20 +39,18 @@ jobs:
         run: uv sync --frozen
 
       - name: Check formatting
-        run: uv run ruff format . --check --diff
+        run: uv run ruff format --check --diff .
 
       - name: Run linter
         run: uv run ruff check --output-format=github .
 
-
-  tests:
+  test:
+    name: Tests
     runs-on: ubuntu-latest
-    needs: [ ruff ]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
@@ -44,14 +60,202 @@ jobs:
       - name: Run tests
         run: uv run pytest -v --tb=short
 
-  build:
-      if: ${{ github.event_name != 'pull_request' }}
-      needs: [ ruff ]
-      uses: PANiXiDA-Infrastructure/ci-cd/.github/workflows/docker-build.yml@main
-      with:
-        service-folder: .
-        image: ${{ vars.REGISTRY_URL }}/${{ github.repository }}/${{ vars.SERVICE_NAME }}:${{ github.run_number }}
-      secrets:
-        registry-user: ${{ secrets.REGISTRY_USER }}
-        registry-token: ${{ secrets.REGISTRY_TOKEN }}
+  migrations:
+    name: Alembic migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: digital_events
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d digital_events"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+    steps:
+      - uses: actions/checkout@v7
 
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Apply all migrations to an empty database
+        run: uv run alembic upgrade head
+
+      - name: Check that the models match the migrations
+        run: uv run alembic check
+
+      - name: Check that the migrations roll back and apply again
+        run: |
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+
+  image:
+    name: Docker image
+    needs: [lint, test, migrations]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Image tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,format=long
+            type=ref,event=branch
+            type=ref,event=pr
+
+      - name: Build image for scanning
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:scan
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan image for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:scan
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Push image
+        id: push
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+      # Artifact attestations are free for public repositories only (private ones need Enterprise Cloud).
+      - name: Attest build provenance
+        if: github.event_name != 'pull_request' && !github.event.repository.private
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  release:
+    name: Release Please
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Update the release PR or publish the release
+        id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          # A PR opened with GITHUB_TOKEN does not trigger CI. Set RELEASE_PLEASE_TOKEN if the
+          # release PR must pass required status checks.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish ${{ needs.release.outputs.tag }}
+    needs: [release]
+    if: needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      TAG: ${{ needs.release.outputs.tag }}
+      RELEASE_SHA: ${{ needs.release.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Promote the tested image to the release version
+        run: |
+          docker buildx imagetools create \
+            --tag "$IMAGE:$VERSION" \
+            --tag "$IMAGE:${VERSION%.*}" \
+            "$IMAGE:sha-$RELEASE_SHA"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Export the OpenAPI schema
+        run: |
+          uv sync --frozen
+          uv run python -c "import json, pathlib; from app.main import app; pathlib.Path('openapi.json').write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2), encoding='utf-8')"
+
+      - name: Attach the OpenAPI schema to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" openapi.json --clobber
+
+      - name: Propose the new version to dem-deploy
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_BOT_TOKEN }}
+          DEPLOY_REPOSITORY: ${{ vars.DEPLOY_REPOSITORY || 'english-it-lab/dem-deploy' }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::DEPLOY_BOT_TOKEN is not set, dem-deploy was not notified. Bump the version there by hand."
+            exit 0
+          fi
+          jq -n \
+            --arg service backend \
+            --arg version "$VERSION" \
+            --arg image "$IMAGE:$VERSION" \
+            --arg release_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" \
+            '{event_type: "service-released", client_payload: {service: $service, version: $version, image: $image, release_url: $release_url}}' \
+          | gh api "repos/$DEPLOY_REPOSITORY/dispatches" --input -
