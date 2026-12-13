@@ -28,7 +28,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.drop_constraint(None, 'people', type_='unique')
+    # upgrade() created the constraint unnamed; PostgreSQL named it <table>_<column>_key.
+    op.drop_constraint('people_email_key', 'people', type_='unique')
     op.alter_column('people', 'email',
                existing_type=sa.VARCHAR(length=255),
                nullable=True)
