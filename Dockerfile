@@ -1,7 +1,10 @@
+# syntax=docker/dockerfile:1
+
 FROM python:3.12-slim
 
 ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
     UV_CACHE_DIR=/app/.uv_cache \
+    UV_LINK_MODE=copy \
     UV_FROZEN=1 \
     UV_NO_DEV=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -12,7 +15,8 @@ WORKDIR /app
 RUN pip install --no-cache-dir uv
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
+# The uv cache lives in a BuildKit cache mount, so it speeds up rebuilds but never lands in the image.
+RUN --mount=type=cache,target=/app/.uv_cache uv sync --frozen --no-dev
 
 COPY alembic alembic
 COPY app app
