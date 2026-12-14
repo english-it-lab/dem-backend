@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
     UV_CACHE_DIR=/app/.uv_cache \
