@@ -140,6 +140,16 @@ class EventRead(ORMModelMixin, EventBase):
     id: int
 
 
+class EventSectionSummaryRead(ORMModelMixin, BaseModel):
+    id: int
+    name: str
+
+
+class EventListRead(EventRead):
+    venue: VenueRead | None = None
+    sections: list[EventSectionSummaryRead] = Field(default_factory=list)
+
+
 class CommitteeMemberBase(BaseModel):
     event_id: int
     person_id: int | None = None
@@ -759,6 +769,8 @@ __all__ = [
     "EventBase",
     "EventCreate",
     "EventRead",
+    "EventSectionSummaryRead",
+    "EventListRead",
     "CommitteeMemberBase",
     "CommitteeMemberCreate",
     "CommitteeMemberRead",

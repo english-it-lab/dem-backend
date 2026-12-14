@@ -7,7 +7,7 @@ from app.adapters.api.dependencies import (
     get_event_program_service,
     get_pdf_generator_service,
 )
-from app.schemas import EventCreate, EventRead
+from app.schemas import EventCreate, EventListRead, EventRead
 from app.services.doc_generator import DocGeneratorService
 from app.services.event import EventProgramService
 from app.services.pdf_generator import PDFGeneratorService
@@ -15,12 +15,12 @@ from app.services.pdf_generator import PDFGeneratorService
 router = APIRouter(tags=["events"])
 
 
-@router.get("/", response_model=list[EventRead])
+@router.get("/", response_model=list[EventListRead],
+)
 async def list_events(
     service: Annotated[EventProgramService, Depends(get_event_program_service)],
-) -> list[EventRead]:
-    events = await service.list_events()
-    return [EventRead.model_validate(event) for event in events]
+) -> list[EventListRead]:
+    return await service.list_events()
 
 
 @router.post("/", response_model=EventRead, status_code=status.HTTP_201_CREATED)
