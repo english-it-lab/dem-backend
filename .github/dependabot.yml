@@ -28,6 +28,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The Python version is a runtime decision (also .python-version, requires-python, ruff
+      # target-version): move to a new 3.x by hand. In the tag 3.12 -> 3.13 counts as a minor bump.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: fix
       include: scope
