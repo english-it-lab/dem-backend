@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.adapters.api.dependencies import get_participant_ranking_service
+from app.adapters.api.dependencies import get_current_user, get_participant_ranking_service
 from app.schemas import (
     ParticipantRankingList,
     ParticipantRankingRead,
@@ -18,6 +18,7 @@ router = APIRouter(tags=["participant-rankings"])
 
 @router.get("/", response_model=ParticipantRankingList)
 async def list_participant_rankings(
+    person_id: Annotated[int, Depends(get_current_user)],
     service: Annotated[ParticipantRankingService, Depends(get_participant_ranking_service)],
     page: Annotated[int, Query(ge=1, description="Page number starting from 1")] = 1,
     page_size: Annotated[int, Query(ge=1, le=200, description="Items per page")] = 25,
@@ -39,6 +40,7 @@ async def list_participant_rankings(
     tie-breaking to satisfy the tech requirements.
     """
     return await service.list_rankings(
+        person_id=person_id,
         section_id=section_id,
         jury_id=jury_id,
         page=page,
@@ -51,6 +53,7 @@ async def list_participant_rankings(
 @router.get("/{participant_id}", response_model=ParticipantRankingRead)
 async def get_participant_ranking(
     participant_id: int,
+    person_id: Annotated[int, Depends(get_current_user)],
     service: Annotated[ParticipantRankingService, Depends(get_participant_ranking_service)],
     section_id: Annotated[
         int | None,
@@ -64,6 +67,7 @@ async def get_participant_ranking(
     """Return a single leaderboard entry for the provided participant."""
     ranking = await service.get_ranking(
         participant_id,
+        person_id=person_id,
         section_id=section_id,
         jury_id=jury_id,
     )

@@ -2,6 +2,10 @@ from __future__ import annotations
 
 from math import ceil
 
+from fastapi import HTTPException, status
+
+from app.repositories.jury import JuryRepository
+from app.repositories.organizer import OrganizerRepository
 from app.repositories.participant_ranking import (
     ParticipantRankingRecord,
     ParticipantRankingRepository,
@@ -17,12 +21,30 @@ from app.schemas import (
 class ParticipantRankingService:
     """Business logic wrapper around leaderboard aggregation."""
 
-    def __init__(self, repository: ParticipantRankingRepository) -> None:
+    def __init__(
+        self,
+        repository: ParticipantRankingRepository,
+        jury_repository: JuryRepository,
+        organizer_repository: OrganizerRepository,
+    ) -> None:
         self._repository = repository
+        self._jury_repository = jury_repository
+        self._organizer_repository = organizer_repository
+
+    async def _require_jury_or_organizer(self, person_id: int) -> None:
+        """Ensure only jury members or organizers can view participant rankings."""
+        is_jury = await self._jury_repository.get_jury_by_person_id(person_id) is not None
+        is_organizer = await self._organizer_repository.exists_by_person_id(person_id)
+        if not (is_jury or is_organizer):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only jury members or organizers can view participant rankings",
+            )
 
     async def list_rankings(
         self,
         *,
+        person_id: int,
         section_id: int | None,
         jury_id: int | None,
         page: int,
@@ -30,6 +52,7 @@ class ParticipantRankingService:
         sort_by: ParticipantRankingSortField,
         sort_order: SortOrder,
     ) -> ParticipantRankingList:
+        await self._require_jury_or_organizer(person_id)
         rows, total = await self._repository.list_rankings(
             section_id=section_id,
             jury_id=jury_id,
@@ -57,9 +80,11 @@ class ParticipantRankingService:
         self,
         participant_id: int,
         *,
+        person_id: int,
         section_id: int | None,
         jury_id: int | None,
     ) -> ParticipantRankingRead | None:
+        await self._require_jury_or_organizer(person_id)
         record = await self._repository.get_ranking_by_participant(
             participant_id,
             section_id=section_id,
