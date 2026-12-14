@@ -15,7 +15,11 @@ class EventApplicationRepository:
         self._session = session
 
     async def create(self, event_id: int, person_id: int, data: EventApplicationCreate) -> EventApplication:
-        application = EventApplication(event_id=event_id, person_id=person_id, **data.model_dump())
+        application = EventApplication(
+            event_id=event_id,
+            person_id=person_id,
+            **data.model_dump(),
+        )
 
         self._session.add(application)
 

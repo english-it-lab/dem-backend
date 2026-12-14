@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -26,6 +27,22 @@ class UniversityCreate(UniversityBase):
 
 class UniversityRead(ORMModelMixin, UniversityBase):
     id: int
+
+
+class RegistrationOption(BaseModel):
+    id: int
+    value: str
+    label: str
+
+
+class EventRegistrationOptions(BaseModel):
+    faculties: list[RegistrationOption]
+    courses: list[RegistrationOption]
+
+
+class EventRegistrationOptionsUpdate(BaseModel):
+    faculty_ids: list[int] = Field(default_factory=list)
+    course_ids: list[int] = Field(default_factory=list)
 
 
 class FacultyBase(BaseModel):
@@ -683,14 +700,22 @@ class PosterContentUpdate(BaseModel):
 class EventApplicationBase(BaseModel):
     full_name: str
     email: EmailStr
-    faculty: str
-    course: str
+    faculty_id: int
+    course_id: int
     teacher: str
     presentation_section: str
     presentation_topic: str
     english_level: str | None = None
     needs_translator: bool = False
     has_translator_education: bool = False
+
+    @field_validator("teacher")
+    @classmethod
+    def validate_teacher_full_name(cls, value: str) -> str:
+        value = value.strip()
+        if not re.fullmatch(r"[A-Za-zА-Яа-яЁё .,'’()\-]+", value):
+            raise ValueError("Используйте русские или английские буквы и допустимые знаки препинания")
+        return value
 
 
 class EventApplicationCreate(EventApplicationBase):
