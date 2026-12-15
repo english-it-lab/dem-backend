@@ -735,7 +735,70 @@ class LoginResponse(ORMModelMixin, BaseModel):
     token_type: str = "bearer"
 
 
+class CertificateSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    template: Literal["azure", "emerald", "classic"] = "azure"
+    organization: str = Field(default="", max_length=160)
+    venue: str = Field(default="", max_length=255)
+    event_time: str = Field(default="", pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$|^$")
+
+
+class CertificateDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    person_id: int = Field(gt=0)
+    attended: bool
+    place: int | None = Field(default=None, ge=1, le=3)
+
+
+class CertificatePublish(CertificateSettings):
+    decisions: list[CertificateDecision] = Field(min_length=1)
+
+
+class CertificatePreview(CertificateSettings):
+    person_id: int
+    place: int | None = Field(default=None, ge=1, le=3, strict=True)
+
+
+class CertificateMember(BaseModel):
+    person_id: int
+    recipient: str
+    attended: bool | None = None
+    place: int | None = None
+
+
+class CertificateEvent(BaseModel):
+    event_id: int
+    event_name: str
+    event_date: date | None
+    published_at: datetime | None = None
+
+
+class CertificateRoster(CertificateEvent, CertificateSettings):
+    members: list[CertificateMember]
+
+
+class CertificateStatus(CertificateEvent):
+    reason: str | None
+    place: int | None = None
+
+
+class CertificateDashboard(BaseModel):
+    documents: list[CertificateStatus]
+    managed_events: list[CertificateEvent]
+
+
 __all__ = [
+    "CertificateSettings",
+    "CertificateDecision",
+    "CertificatePreview",
+    "CertificatePublish",
+    "CertificateMember",
+    "CertificateEvent",
+    "CertificateRoster",
+    "CertificateStatus",
+    "CertificateDashboard",
     "ORMModelMixin",
     "UniversityBase",
     "UniversityCreate",
