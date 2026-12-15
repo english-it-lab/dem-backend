@@ -131,5 +131,10 @@ class CertificateService:
                 publication.results.append(
                     CertificateResult(event_id=event_id, recipient=members[key], **decision.model_dump())
                 )
+            places = {d.place for d in decisions.values() if d.place is not None}
+            missing = [f"{place}-е" for place in range(1, max(places, default=0)) if place not in places]
+            if missing:
+                noun = "место" if len(missing) == 1 else "места"
+                raise HTTPException(422, f"Призовые места должны идти подряд. Укажите {' и '.join(missing)} {noun}.")
             if not await self.repository.publish(publication):
                 raise HTTPException(409, "Итоги уже подтверждены.")

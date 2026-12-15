@@ -42,7 +42,7 @@ def test_preview_and_publish(service):
     service.preview.return_value = b"%PDF-test"
     assert client.post(f"{BASE}/7/preview", json={"person_id": 4}).content == b"%PDF-test"
     assert service.preview.await_args.args[:2] == (7, 15)
-    data = {"decisions": [{"person_id": 4, "attended": True, "place": 3}]}
+    data = {"decisions": [{"person_id": 4, "attended": True, "place": 1}]}
     assert client.post(f"{BASE}/7/publish", json=data).status_code == 204
     assert service.publish.await_args.args[:2] == (7, 15)
 

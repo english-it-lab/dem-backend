@@ -25,7 +25,7 @@ def payload(**kwargs):
     return CertificatePublish(decisions=[{"person_id": 4, "attended": True, **kwargs}])
 
 
-@pytest.mark.parametrize("place", [None, 1, 2, 3])
+@pytest.mark.parametrize("place", [None, 1])
 @pytest.mark.anyio
 async def test_confirm_one_certificate(repo, place):
     service = CertificateService(repo)
@@ -37,6 +37,44 @@ async def test_confirm_one_certificate(repo, place):
     repo.owned_result.return_value = publication, result
     assert (await service.download(1, 4)).startswith(b"%PDF-")
     repo.owned_result.assert_awaited_once_with(1, 4)
+
+
+@pytest.mark.parametrize(
+    ("places", "missing"),
+    [
+        ([None, None], None),
+        ([1, None], None),
+        ([2, 1], None),
+        ([3, 1, 2], None),
+        ([1, 1, 2], None),
+        ([2], "1-е место"),
+        ([3], "1-е и 2-е места"),
+        ([2, 3], "1-е место"),
+        ([1, 3], "2-е место"),
+        ([2, 2, None], "1-е место"),
+    ],
+)
+@pytest.mark.anyio
+async def test_prize_places_must_be_consecutive(repo, places, missing):
+    people = [Person(id=i, first_name=f"Участник {i}") for i in range(1, len(places) + 1)]
+    repo.roster.return_value = people
+    data = CertificatePublish(
+        decisions=[
+            {"person_id": person.id, "attended": True, "place": place}
+            for person, place in zip(people, places, strict=True)
+        ]
+    )
+    service = CertificateService(repo)
+    if missing:
+        with pytest.raises(HTTPException) as error:
+            await service.publish(1, 9, data)
+        assert error.value.status_code == 422
+        assert missing in error.value.detail
+        repo.publish.assert_not_awaited()
+    else:
+        await service.publish(1, 9, data)
+        repo.publish.assert_awaited_once()
+        assert [r.place for r in repo.publish.await_args.args[0].results] == places
 
 
 @pytest.mark.anyio
