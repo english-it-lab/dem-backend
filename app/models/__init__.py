@@ -1,6 +1,18 @@
 from __future__ import annotations
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -439,7 +451,41 @@ class EventApplication(Base):
         return self.event.name if self.event else None
 
 
+class CertificatePublication(Base):
+    """Immutable snapshot of the event details at publication time."""
+
+    __tablename__ = "certificate_publications"
+
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), primary_key=True)
+    published_by: Mapped[int | None] = mapped_column(ForeignKey("people.id", ondelete="SET NULL"))
+    published_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    event_name: Mapped[str] = mapped_column(String(255))
+    event_date: Mapped[Date] = mapped_column(Date)
+    event_time: Mapped[str] = mapped_column(String(5))
+    venue: Mapped[str] = mapped_column(String(255))
+    organization: Mapped[str] = mapped_column(String(160))
+    template: Mapped[str] = mapped_column(String(20))
+    results: Mapped[list[CertificateResult]] = relationship(cascade="all, delete-orphan")
+
+
+class CertificateResult(Base):
+    __tablename__ = "certificate_results"
+    __table_args__ = (
+        CheckConstraint("place IS NULL OR (attended AND place BETWEEN 1 AND 3)", name="ck_certificate_place"),
+    )
+
+    event_id: Mapped[int] = mapped_column(
+        ForeignKey("certificate_publications.event_id", ondelete="CASCADE"), primary_key=True
+    )
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"), primary_key=True)
+    recipient: Mapped[str] = mapped_column(String(302))
+    attended: Mapped[bool]
+    place: Mapped[int | None]
+
+
 __all__ = [
+    "CertificatePublication",
+    "CertificateResult",
     "Base",
     "University",
     "Faculty",
