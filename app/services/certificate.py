@@ -44,7 +44,7 @@ def _jury_name(jurors: dict[int, str], place: int | None, jury_id: int | None) -
             raise HTTPException(422, "Члена жюри указывают только для призового места.")
         return None
     if jury_id is None:
-        raise HTTPException(422, "Выберите члена жюри для каждого призёра.")
+        return None
     if jury_id not in jurors:
         raise HTTPException(422, "Выбранный член жюри не назначен на это мероприятие.")
     return jurors[jury_id]

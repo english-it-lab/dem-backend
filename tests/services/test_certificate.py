@@ -104,7 +104,6 @@ async def test_reject_wrong_organizer_or_invalid_roster(repo):
     ("place", "jury_id", "message"),
     [
         (None, 7, "только для призового места"),
-        (1, None, "Выберите члена жюри"),
         (1, 999, "не назначен на это мероприятие"),
         (1, 8, "не назначен на это мероприятие"),
     ],
@@ -118,6 +117,20 @@ async def test_validate_juror_on_preview_and_publication(repo, place, jury_id, m
         assert error.value.status_code == 422
         assert message in error.value.detail
     repo.publish.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_prize_can_be_previewed_and_issued_without_jury(repo):
+    repo.jurors.return_value = []
+    service = CertificateService(repo)
+    preview = await service.preview(1, 9, CertificatePreview(person_id=4, place=1))
+    assert preview.startswith(b"%PDF-")
+    await service.publish(1, 9, payload(place=1))
+    publication = repo.publish.await_args.args[0]
+    [result] = publication.results
+    assert result.place == 1 and result.jury_name is None
+    repo.owned_result.return_value = publication, result
+    assert (await service.download(1, 4)).startswith(b"%PDF-")
 
 
 @pytest.mark.anyio
