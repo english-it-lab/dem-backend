@@ -42,13 +42,20 @@ def test_preview_and_publish(service):
     service.preview.return_value = b"%PDF-test"
     assert client.post(f"{BASE}/7/preview", json={"person_id": 4}).content == b"%PDF-test"
     assert service.preview.await_args.args[:2] == (7, 15)
-    data = {"decisions": [{"person_id": 4, "attended": True, "place": 1}]}
+    data = {
+        "frame": "ornate",
+        "template": "violet",
+        "decisions": [{"person_id": 4, "attended": True, "place": 1, "jury_id": 17}],
+    }
     assert client.post(f"{BASE}/7/publish", json=data).status_code == 204
     assert service.publish.await_args.args[:2] == (7, 15)
+    request = service.publish.await_args.args[2]
+    assert (request.frame, request.template, request.decisions[0].jury_id) == ("ornate", "violet", 17)
 
 
 @pytest.mark.parametrize(
-    "bad", [{"place": 0}, {"place": 4}, {"place": True}, {"attended": None}, {"recipient": "Подмена"}]
+    "bad",
+    [{"place": 0}, {"place": 4}, {"place": True}, {"attended": None}, {"recipient": "Подмена"}, {"jury_id": True}],
 )
 def test_reject_invalid_result(service, bad):
     data = {"decisions": [{"person_id": 4, "attended": True, **bad}]}

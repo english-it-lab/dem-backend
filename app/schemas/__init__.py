@@ -738,7 +738,8 @@ class LoginResponse(ORMModelMixin, BaseModel):
 class CertificateSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    template: Literal["azure", "emerald", "classic"] = "azure"
+    template: Literal["azure", "emerald", "classic", "imperial", "wine", "graphite", "violet"] = "azure"
+    frame: Literal["classic", "ornate", "minimal", "none"] = "classic"
     organization: str = Field(default="", max_length=160)
     venue: str = Field(default="", max_length=255)
     event_time: str = Field(default="", pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$|^$")
@@ -750,6 +751,7 @@ class CertificateDecision(BaseModel):
     person_id: int = Field(gt=0)
     attended: bool
     place: int | None = Field(default=None, ge=1, le=3)
+    jury_id: int | None = Field(default=None, gt=0)
 
 
 class CertificatePublish(CertificateSettings):
@@ -759,6 +761,7 @@ class CertificatePublish(CertificateSettings):
 class CertificatePreview(CertificateSettings):
     person_id: int
     place: int | None = Field(default=None, ge=1, le=3, strict=True)
+    jury_id: int | None = Field(default=None, gt=0, strict=True)
 
 
 class CertificateMember(BaseModel):
@@ -766,6 +769,12 @@ class CertificateMember(BaseModel):
     recipient: str
     attended: bool | None = None
     place: int | None = None
+    jury_name: str | None = None
+
+
+class CertificateJuror(BaseModel):
+    id: int
+    name: str
 
 
 class CertificateEvent(BaseModel):
@@ -777,11 +786,13 @@ class CertificateEvent(BaseModel):
 
 class CertificateRoster(CertificateEvent, CertificateSettings):
     members: list[CertificateMember]
+    jurors: list[CertificateJuror] = Field(default_factory=list)
 
 
 class CertificateStatus(CertificateEvent):
     reason: str | None
     place: int | None = None
+    jury_name: str | None = None
 
 
 class CertificateDashboard(BaseModel):
@@ -795,6 +806,7 @@ __all__ = [
     "CertificatePreview",
     "CertificatePublish",
     "CertificateMember",
+    "CertificateJuror",
     "CertificateEvent",
     "CertificateRoster",
     "CertificateStatus",

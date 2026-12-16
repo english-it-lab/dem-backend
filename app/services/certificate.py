@@ -8,6 +8,7 @@ from app.repositories.certificate import CertificateRepository
 from app.schemas import (
     CertificateDashboard,
     CertificateEvent,
+    CertificateJuror,
     CertificateMember,
     CertificatePreview,
     CertificatePublish,
@@ -37,6 +38,18 @@ def _reason(publication, result) -> str | None:
     return None
 
 
+def _jury_name(jurors: dict[int, str], place: int | None, jury_id: int | None) -> str | None:
+    if place is None:
+        if jury_id is not None:
+            raise HTTPException(422, "Члена жюри указывают только для призового места.")
+        return None
+    if jury_id is None:
+        raise HTTPException(422, "Выберите члена жюри для каждого призёра.")
+    if jury_id not in jurors:
+        raise HTTPException(422, "Выбранный член жюри не назначен на это мероприятие.")
+    return jurors[jury_id]
+
+
 class CertificateService:
     def __init__(self, repository: CertificateRepository):
         self.repository = repository
@@ -48,6 +61,7 @@ class CertificateService:
                     **_event(event, publication).model_dump(),
                     reason=_reason(publication, result),
                     place=result.place if result and result.attended else None,
+                    jury_name=result.jury_name if result and result.attended else None,
                 )
                 for event, publication, result in await self.repository.my_documents(person_id)
             ],
@@ -86,7 +100,12 @@ class CertificateService:
             )
             for person in await self.repository.roster(event_id)
         ]
-        return CertificateRoster(**info, venue=address, members=members)
+        jurors = []
+        for jury_id, *parts in await self.repository.jurors(event_id):
+            name = " ".join(part.strip() for part in parts if part and part.strip())
+            if name:
+                jurors.append(CertificateJuror(id=jury_id, name=name))
+        return CertificateRoster(**info, venue=address, members=members, jurors=jurors)
 
     @staticmethod
     def _publication(
@@ -110,7 +129,9 @@ class CertificateService:
         member = next((m for m in roster.members if m.person_id == payload.person_id), None)
         if not member or not member.recipient:
             raise HTTPException(422, "Выберите участника с заполненным ФИО.")
-        result = CertificateResult(recipient=member.recipient, place=payload.place, attended=True)
+        jurors = {juror.id: juror.name for juror in roster.jurors}
+        jury_name = _jury_name(jurors, payload.place, payload.jury_id)
+        result = CertificateResult(recipient=member.recipient, place=payload.place, attended=True, jury_name=jury_name)
         return await run_in_threadpool(render_certificate, publication, result, preview=True)
 
     async def publish(self, event_id: int, person_id: int, payload: CertificatePublish) -> None:
@@ -128,13 +149,22 @@ class CertificateService:
                     raise HTTPException(422, "Нельзя присудить место отсутствовавшему.")
                 if decision.attended and not members[key]:
                     raise HTTPException(422, "Для всех присутствовавших нужно заполнить ФИО в профиле.")
-                publication.results.append(
-                    CertificateResult(event_id=event_id, recipient=members[key], **decision.model_dump())
-                )
             places = {d.place for d in decisions.values() if d.place is not None}
             missing = [f"{place}-е" for place in range(1, max(places, default=0)) if place not in places]
             if missing:
                 noun = "место" if len(missing) == 1 else "места"
                 raise HTTPException(422, f"Призовые места должны идти подряд. Укажите {' и '.join(missing)} {noun}.")
+            jurors = {juror.id: juror.name for juror in roster.jurors}
+            publication.results = [
+                CertificateResult(
+                    event_id=event_id,
+                    recipient=members[decision.person_id],
+                    person_id=decision.person_id,
+                    attended=decision.attended,
+                    place=decision.place,
+                    jury_name=_jury_name(jurors, decision.place, decision.jury_id),
+                )
+                for decision in decisions.values()
+            ]
             if not await self.repository.publish(publication):
                 raise HTTPException(409, "Итоги уже подтверждены.")

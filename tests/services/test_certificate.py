@@ -6,7 +6,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.models import CertificatePublication, CertificateResult, Event, Person
-from app.schemas import CertificatePublish
+from app.schemas import CertificatePreview, CertificatePublish
 from app.services.certificate import CertificateService
 
 
@@ -16,6 +16,7 @@ def repo():
     repo.managed_event.return_value = Event(id=1, name="Форум", event_date=date.today())
     repo.publication.return_value = None
     repo.roster.return_value = [Person(id=4, first_name="Анна", last_name="Петрова")]
+    repo.jurors.return_value = [(7, "Иванов", "Иван", "Иванович"), (8, "", "", None)]
     repo.publication_transaction = nullcontext
     repo.publish.return_value = True
     return repo
@@ -29,11 +30,12 @@ def payload(**kwargs):
 @pytest.mark.anyio
 async def test_confirm_one_certificate(repo, place):
     service = CertificateService(repo)
-    await service.publish(1, 9, payload(place=place))
+    await service.publish(1, 9, payload(place=place, jury_id=7 if place else None))
     publication = repo.publish.await_args.args[0]
     assert publication.published_by == 9
     [result] = publication.results
     assert (result.person_id, result.recipient, result.place) == (4, "Петрова Анна", place)
+    assert result.jury_name == ("Иванов Иван Иванович" if place else None)
     repo.owned_result.return_value = publication, result
     assert (await service.download(1, 4)).startswith(b"%PDF-")
     repo.owned_result.assert_awaited_once_with(1, 4)
@@ -60,7 +62,7 @@ async def test_prize_places_must_be_consecutive(repo, places, missing):
     repo.roster.return_value = people
     data = CertificatePublish(
         decisions=[
-            {"person_id": person.id, "attended": True, "place": place}
+            {"person_id": person.id, "attended": True, "place": place, "jury_id": 7 if place else None}
             for person, place in zip(people, places, strict=True)
         ]
     )
@@ -94,6 +96,27 @@ async def test_reject_wrong_organizer_or_invalid_roster(repo):
     with pytest.raises(HTTPException) as error:
         await service.publish(1, 8, payload())
     assert error.value.status_code == 404
+    repo.publish.assert_not_awaited()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("place", "jury_id", "message"),
+    [
+        (None, 7, "только для призового места"),
+        (1, None, "Выберите члена жюри"),
+        (1, 999, "не назначен на это мероприятие"),
+        (1, 8, "не назначен на это мероприятие"),
+    ],
+)
+async def test_validate_juror_on_preview_and_publication(repo, place, jury_id, message):
+    service = CertificateService(repo)
+    preview = CertificatePreview(person_id=4, place=place, jury_id=jury_id)
+    for request in (service.preview(1, 9, preview), service.publish(1, 9, payload(place=place, jury_id=jury_id))):
+        with pytest.raises(HTTPException) as error:
+            await request
+        assert error.value.status_code == 422
+        assert message in error.value.detail
     repo.publish.assert_not_awaited()
 
 

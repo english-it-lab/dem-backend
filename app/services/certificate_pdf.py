@@ -11,12 +11,53 @@ from reportlab.pdfgen.canvas import Canvas
 
 from app.models import CertificatePublication, CertificateResult
 
-# Landscape A4 and the classic, azure and emerald palettes follow gramota-app.
+# Landscape A4 and the first three palettes follow gramota-app.
 PALETTES = {
     "classic": ("#fffdf6", "#8b6914", "#b8860b"),
     "azure": ("#f7fbff", "#1e4d8c", "#5b8fc7"),
     "emerald": ("#f6fbf7", "#1f6b4a", "#3d9b6e"),
+    "imperial": ("#fff8f6", "#7a1f2b", "#aa8146"),
+    "wine": ("#fff7f9", "#6b2140", "#a84d6d"),
+    "graphite": ("#f7f8fa", "#404b5c", "#8a94a6"),
+    "violet": ("#faf7ff", "#513389", "#9377c9"),
 }
+
+
+def _draw_frame(pdf: Canvas, width: float, height: float, frame: str, ink: str, accent: str) -> None:
+    if frame == "none":
+        return
+
+    def outline(margin: float, weight: float, color: str) -> None:
+        pdf.setStrokeColor(HexColor(color))
+        pdf.setLineWidth(weight)
+        pdf.rect(margin, margin, width - 2 * margin, height - 2 * margin)
+
+    if frame == "minimal":
+        outline(24, 1.25, ink)
+        return
+
+    outline(21, 3, ink)
+    outline(29, 0.8, accent)
+    pdf.setFillColor(HexColor(accent))
+    for x, sx in ((29, 1), (width - 29, -1)):
+        for y, sy in ((29, 1), (height - 29, -1)):
+            pdf.saveState()
+            pdf.translate(x, y)
+            if frame == "ornate":
+                pdf.scale(sx, sy)
+                pdf.setLineWidth(1.2)
+                pdf.line(4, 4, 40, 4)
+                pdf.line(4, 4, 4, 40)
+                pdf.bezier(4, 26, 12, 26, 26, 12, 26, 4)
+                pdf.circle(10, 10, 2.3, stroke=0, fill=1)
+            else:
+                pdf.rotate(45)
+                pdf.rect(-6, -6, 12, 12, fill=1, stroke=0)
+            pdf.restoreState()
+    if frame == "ornate":
+        pdf.setDash(2, 3)
+        outline(35, 0.6, accent)
+        pdf.setDash()
 
 
 @lru_cache
@@ -63,18 +104,8 @@ def render_certificate(
     paper, ink, accent = PALETTES[publication.template]
     pdf.setFillColor(HexColor(paper))
     pdf.rect(0, 0, width, height, stroke=0, fill=1)
-    for margin, weight, color in ((21, 3, ink), (29, 0.8, accent)):
-        pdf.setStrokeColor(HexColor(color))
-        pdf.setLineWidth(weight)
-        pdf.rect(margin, margin, width - 2 * margin, height - 2 * margin)
-    pdf.setFillColor(HexColor(accent))
-    for x in (29, width - 29):
-        for y in (29, height - 29):
-            pdf.saveState()
-            pdf.translate(x, y)
-            pdf.rotate(45)
-            pdf.rect(-6, -6, 12, 12, fill=1, stroke=0)
-            pdf.restoreState()
+    frame = publication.frame or "classic"
+    _draw_frame(pdf, width, height, frame, ink, accent)
 
     def block(text: str, y: float, band: int, size: int, font: str = normal, color: str = "#20334a"):
         pt, lines = _fit(text, font, size, width - 145, band)
@@ -105,7 +136,11 @@ def render_certificate(
         bold,
         ink,
     )
-    block(publication.venue, 78, 48, 13)
+    if result.place is not None and result.jury_name:
+        block(publication.venue, 89, 30, 13)
+        block(f"Член жюри: {result.jury_name}", 56, 32, 13, bold, ink)
+    else:
+        block(publication.venue, 78, 48, 13)
     if preview:
         pdf.translate(width / 2, height / 2)
         pdf.rotate(25)

@@ -465,6 +465,7 @@ class CertificatePublication(Base):
     venue: Mapped[str] = mapped_column(String(255))
     organization: Mapped[str] = mapped_column(String(160))
     template: Mapped[str] = mapped_column(String(20))
+    frame: Mapped[str] = mapped_column(String(20), server_default="classic")
     results: Mapped[list[CertificateResult]] = relationship(cascade="all, delete-orphan")
 
 
@@ -472,6 +473,7 @@ class CertificateResult(Base):
     __tablename__ = "certificate_results"
     __table_args__ = (
         CheckConstraint("place IS NULL OR (attended AND place BETWEEN 1 AND 3)", name="ck_certificate_place"),
+        CheckConstraint("jury_name IS NULL OR place IS NOT NULL", name="ck_certificate_jury_has_place"),
     )
 
     event_id: Mapped[int] = mapped_column(
@@ -481,6 +483,7 @@ class CertificateResult(Base):
     recipient: Mapped[str] = mapped_column(String(302))
     attended: Mapped[bool]
     place: Mapped[int | None]
+    jury_name: Mapped[str | None] = mapped_column(String(302))
 
 
 __all__ = [

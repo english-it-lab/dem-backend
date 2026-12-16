@@ -11,9 +11,11 @@ from app.models import (
     Event,
     EventApplication,
     EventSection,
+    Jury,
     Organizer,
     Participant,
     Person,
+    SectionJury,
 )
 
 
@@ -98,6 +100,19 @@ class CertificateRepository:
             await self.session.connection(execution_options={"isolation_level": "READ COMMITTED"})
             yield
 
+    async def jurors(self, event_id: int):
+        stmt = (
+            select(Jury.id, Person.last_name, Person.first_name, Person.middle_name)
+            .select_from(EventSection)
+            .join(SectionJury, SectionJury.section_id == EventSection.section_id)
+            .join(Jury, Jury.id == SectionJury.jury_id)
+            .join(Person, Person.id == Jury.person_id)
+            .where(EventSection.event_id == event_id)
+            .distinct()
+            .order_by(Person.last_name, Person.first_name, Jury.id)
+        )
+        return (await self.session.execute(stmt)).all()
+
     async def publish(self, publication: CertificatePublication) -> bool:
         stmt = (
             insert(CertificatePublication)
@@ -110,6 +125,7 @@ class CertificateRepository:
                 organization=publication.organization,
                 venue=publication.venue,
                 template=publication.template,
+                frame=publication.frame,
             )
             .on_conflict_do_nothing()
             .returning(CertificatePublication.event_id)
