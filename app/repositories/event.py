@@ -23,6 +23,11 @@ class EventRepository:
         result = await self._session.execute(stmt)
         return result.scalars().all()
 
+    async def get_event(self, event_id: int) -> Event | None:
+        stmt = select(Event).where(Event.id == event_id)
+        result = await self._session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def create_event(self, data: EventCreate) -> Event:
         event = Event(
             venue_id=data.venue_id,
