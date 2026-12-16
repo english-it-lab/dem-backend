@@ -32,6 +32,18 @@ async def create_event(
     return EventRead.model_validate(event)
 
 
+@router.get("/{event_id}", response_model=EventRead)
+async def get_event(
+    event_id: int,
+    service: Annotated[EventProgramService, Depends(get_event_program_service)],
+) -> EventRead:
+    try:
+        event = await service.get_event(event_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    return EventRead.model_validate(event)
+
+
 @router.get("/{event_id}/program/pdf")
 async def generate_event_program_pdf(
     event_id: int,

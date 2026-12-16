@@ -38,6 +38,12 @@ class EventProgramService:
     async def create_event(self, payload: EventCreate) -> Event:
         return await self._event_repo.create_event(payload)
 
+    async def get_event(self, event_id: int) -> Event:
+        event = await self._event_repo.get_event(event_id)
+        if not event:
+            raise ValueError(f"Мероприятие {event_id} не найдено")
+        return event
+
     async def get_event_program_data(self, event_id: int) -> dict:
         event = await self._event_repo.get_event_with_organizer(event_id)
         if not event:
