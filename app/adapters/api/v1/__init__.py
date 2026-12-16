@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.adapters.api.v1 import (
     auth,
+    certificates,
     committee,
     draw,
     event_applications,
@@ -26,6 +27,7 @@ from app.adapters.api.v1 import (
 
 router = APIRouter()
 router.include_router(auth.router, prefix="/auth")
+router.include_router(certificates.router, prefix="/certificates")
 router.include_router(universities.router, prefix="/universities")
 router.include_router(technical_requirements.router, prefix="/technical-requirements")
 router.include_router(events.router, prefix="/events")

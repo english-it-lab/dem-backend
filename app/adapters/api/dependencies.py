@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
+from app.repositories.certificate import CertificateRepository
 from app.repositories.committee_member import CommitteeMemberRepository
 from app.repositories.course import CourseRepository
 from app.repositories.event import EventRepository
@@ -34,6 +35,7 @@ from app.repositories.university import UniversityRepository
 from app.repositories.venue import VenueRepository
 from app.schemas import AuthPayload
 from app.services.auth import AuthService
+from app.services.certificate import CertificateService
 from app.services.committee import CommitteeService
 from app.services.doc_generator import DocGeneratorService
 from app.services.draw import DrawService
@@ -63,6 +65,10 @@ from app.services.venue import VenueService
 async def get_session() -> AsyncIterator[AsyncSession]:
     async for session in get_db_session():
         yield session
+
+
+def get_certificate_service(session: Annotated[AsyncSession, Depends(get_session)]) -> CertificateService:
+    return CertificateService(CertificateRepository(session))
 
 
 def get_university_service(
