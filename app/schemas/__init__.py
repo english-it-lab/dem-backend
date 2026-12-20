@@ -68,7 +68,11 @@ class PersonBase(BaseModel):
     position: str | None = None
     workplace: str | None = None
     tg_name: str | None = None
-    phone: str | None = None
+    phone: str | None = Field(
+                            default=None,
+                            pattern=r"^\+?\d+$",
+                            max_length=16,
+                        )
 
 
 class PersonRead(ORMModelMixin, PersonBase):
