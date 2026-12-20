@@ -19,12 +19,14 @@ class University(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
 
     faculties: Mapped[list[Faculty]] = relationship(back_populates="university")
+    departments: Mapped[list[Department]] = relationship(back_populates="university", passive_deletes="all")
     teachers: Mapped[list[Teacher]] = relationship(back_populates="university")
     juries: Mapped[list[Jury]] = relationship(back_populates="university")
 
 
 class Faculty(Base):
     __tablename__ = "faculties"
+    __table_args__ = (UniqueConstraint("university_id", "name", name="uq_faculties_university_id_name"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     university_id: Mapped[int | None] = mapped_column(ForeignKey("universities.id", ondelete="SET NULL"))
@@ -36,10 +38,16 @@ class Faculty(Base):
 
 class Department(Base):
     __tablename__ = "departments"
+    __table_args__ = (UniqueConstraint("university_id", "name", name="uq_departments_university_id_name"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    university_id: Mapped[int] = mapped_column(
+        ForeignKey("universities.id", name="fk_departments_university_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
 
+    university: Mapped[University] = relationship(back_populates="departments")
     teachers: Mapped[list[Teacher]] = relationship(back_populates="department")
 
 
@@ -56,6 +64,7 @@ class Person(Base):
     position: Mapped[str | None] = mapped_column(String(50))
     workplace: Mapped[str | None] = mapped_column(String(50))
     tg_name: Mapped[str | None] = mapped_column(String(32))
+    phone: Mapped[str | None] = mapped_column(String(16))
 
     organizers: Mapped[list[Organizer]] = relationship(back_populates="person")
     teachers: Mapped[list[Teacher]] = relationship(back_populates="person")
@@ -89,7 +98,6 @@ class Organizer(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id", ondelete="SET NULL"))
-    contact_number: Mapped[str | None] = mapped_column(String(15))
     access_key: Mapped[int | None] = mapped_column(BigInteger)
 
     person: Mapped[Person | None] = relationship(back_populates="organizers")
@@ -264,6 +272,7 @@ class Participant(Base):
     presentation_order: Mapped[int | None] = mapped_column(Integer)
     is_notification_allowed: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     password_hash: Mapped[str | None] = mapped_column(String(255))
+    study_group: Mapped[str | None] = mapped_column(String(50))
 
     person: Mapped[Person | None] = relationship(back_populates="participants", foreign_keys=[person_id])
     faculty: Mapped[Faculty | None] = relationship(back_populates="participants")

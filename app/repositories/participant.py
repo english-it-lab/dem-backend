@@ -97,6 +97,7 @@ class ParticipantRepository:
             presentation_topic=data.presentation_topic,
             is_notification_allowed=data.is_notification_allowed,
             password_hash=data.password_hash,
+            study_group=data.study_group,
         )
         self._session.add(participant)
         await self._session.flush()
